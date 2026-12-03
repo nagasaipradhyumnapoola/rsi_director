@@ -6,10 +6,11 @@ inside a budget, and accepts a result only when checks you defined pass on a cop
 touch. It remembers what it learned about each project, and a separate reasoner studies finished
 missions to improve how Director works, under its own small budget.
 
-> **Status:** early. Phases N0 to N2 are done: the toolchain and process runner, the mission
-> engine with budgets, the dispatch protocol and bound approvals, and the `directord` service with
-> the `director` CLI, running missions end to end on the scripted provider. Real agents arrive in
-> N3. See [docs/PLAN.md](docs/PLAN.md) for what comes next.
+> **Status:** early. Phases N0 to N3 are done: the toolchain and process runner, the mission
+> engine with budgets, the dispatch protocol and bound approvals, the `directord` service with the
+> `director` CLI, and real agents (Claude Code, Codex, OpenCode) working in git worktrees. Until the
+> evaluator arrives in N4, their candidates wait unverified. See [docs/PLAN.md](docs/PLAN.md) for
+> what comes next.
 
 ## Try it
 
@@ -49,6 +50,25 @@ it. For several tasks, a budget or a script, pass `--plan plan.json`:
 
 Each scripted task lists what its attempts do (`outcome`: `complete`, `fail` or `hang`; `verdict`:
 `pass` or `fail`; `costUsd`, `inputTokens`, `outputTokens`); later attempts repeat the last step.
+
+### Real agents
+
+Pass `--provider claude-code`, `codex` or `opencode` to `start`. The project must be a git
+repository with at least one commit. Each attempt runs in its own detached worktree inside the
+profile, starting from the mission's start commit or from its dependencies' candidates merged
+together. When the agent finishes, Director records everything it left as a commit named
+`refs/director/<mission>/<task>/<attempt>` and removes the worktree; your branches never move.
+Changes outside a task's write scope are noted in its handoff.
+
+In the plan's `providerOptions`, `model` picks the agent's model, `timeoutMinutes` (default 60)
+ends a run that goes on too long, and for Claude Code `permissionMode` is `acceptEdits` (the
+default) or `auto`. Codex runs with `--sandbox workspace-write`; OpenCode turns down any
+permission it would have asked for.
+
+Director runs git with hooks and fsmonitor switched off and refuses a repository whose own config
+names a filter, merge driver or diff program, so nothing in a repository can make Director's git
+calls run a program. The agents themselves run as you, with their own sign-in: Director is not a
+sandbox.
 
 The profile lives in the platform's usual place for per-user app state (`%LOCALAPPDATA%\Director`
 on Windows, `~/Library/Application Support/Director` on macOS, `~/.local/state/director` on

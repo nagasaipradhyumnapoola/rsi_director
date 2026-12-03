@@ -11,6 +11,8 @@ export type RunnerDeps = {
   log: (line: string) => void
   /** How often sends whose outcome is unclear are checked with their provider. */
   sweepMs?: number
+  /** How long a provider may take to take a request before its outcome counts as unknown. */
+  sendTimeoutMs?: number
 }
 
 const ACTIVE = new Set(['queued', 'running', 'blocked', 'verifying'])
@@ -140,7 +142,10 @@ export class MissionRunner {
     }
     this.inFlight.add(operationId)
     try {
-      const receipt = await provider.send(ticket.request, (event) => this.ingest(missionId, event))
+      const receipt = await withTimeout(
+        provider.send(ticket.request, (event) => this.ingest(missionId, event)),
+        this.deps.sendTimeoutMs ?? 30_000
+      )
       engine.recordReceipt(operationId, receipt)
     } catch (error) {
       // The reply is lost, so whether the provider has the request is unknown: ask, never assume.
@@ -238,6 +243,19 @@ export class MissionRunner {
         }
       })
     )
+  }
+}
+
+/** A send that never answers is treated like a lost reply: the provider is asked later. */
+async function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+  let timer: NodeJS.Timeout | undefined
+  const late = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error(`no answer within ${ms / 1000} seconds`)), ms)
+  })
+  try {
+    return await Promise.race([work, late])
+  } finally {
+    clearTimeout(timer)
   }
 }
 

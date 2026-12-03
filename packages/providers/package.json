@@ -12,6 +12,7 @@
     }
   },
   "dependencies": {
-    "@director/core": "workspace:*"
+    "@director/core": "workspace:*",
+    "@director/proc": "workspace:*"
   }
 }

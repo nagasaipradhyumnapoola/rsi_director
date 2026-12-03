@@ -10,6 +10,11 @@ export type DispatchRequest = {
   providerOptions: Record<string, unknown>
   repoRoot: string
   startCommit: string | null
+  /**
+   * What the worker starts from: the candidate commits of the task's dependencies, merged in
+   * order. Empty means the mission's start commit. Requests stored before this existed lack it.
+   */
+  baseCommits: string[]
   goal: string
   title: string
   spec: string

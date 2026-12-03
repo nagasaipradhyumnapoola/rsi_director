@@ -11,6 +11,7 @@ const dir = mkdtempSync(join(tmpdir(), 'director-smoke-'))
 const profile = join(dir, 'profile')
 const repo = join(dir, 'repo')
 mkdirSync(repo)
+spawnSync('git', ['init', '-q', repo])
 const env = { ...process.env, DIRECTOR_HOME: profile }
 
 function director(...args) {

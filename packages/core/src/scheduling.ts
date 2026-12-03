@@ -26,3 +26,12 @@ export function readyTasks(tasks: Task[]): Task[] {
       !running.some((other) => scopesOverlap(task.writeScope, other.writeScope))
   )
 }
+
+/** The candidate commits of a task's dependencies, in the order the task names them. */
+export function dependencyCommits(tasks: Task[], task: Task): string[] {
+  const byKey = new Map(tasks.map((item) => [item.key, item]))
+  return task.dependsOn.flatMap((key) => {
+    const version = byKey.get(key)?.handoff?.candidateVersion
+    return version ? [version] : []
+  })
+}

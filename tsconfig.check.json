@@ -7,6 +7,7 @@
     "sourceMap": false,
     "paths": {
       "@director/proc": ["./packages/proc/src/index.ts"],
+      "@director/git": ["./packages/git/src/index.ts"],
       "@director/core": ["./packages/core/src/index.ts"],
       "@director/profile": ["./packages/profile/src/index.ts"],
       "@director/protocol": ["./packages/protocol/src/index.ts"],

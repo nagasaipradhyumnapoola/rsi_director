@@ -2,6 +2,7 @@
   "files": [],
   "references": [
     { "path": "packages/proc" },
+    { "path": "packages/git" },
     { "path": "packages/core" },
     { "path": "packages/profile" },
     { "path": "packages/protocol" },

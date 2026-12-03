@@ -9,6 +9,7 @@
   "exclude": ["src/**/*.test.ts", "src/test-support.ts"],
   "references": [
     { "path": "../../packages/core" },
+    { "path": "../../packages/git" },
     { "path": "../../packages/profile" },
     { "path": "../../packages/protocol" },
     { "path": "../../packages/providers" }

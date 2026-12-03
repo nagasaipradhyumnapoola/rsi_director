@@ -53,6 +53,20 @@ do not stop a process that is already hostile on the machine.
 Workers never get a channel to `directord`. They run in their own worktrees with their own CLI
 sign-in, and their output comes back as provider events.
 
+Each attempt gets a detached worktree under `<profile>/worktrees/<mission>/<task>-<attempt>`,
+checked out at the mission's start commit, or at its dependencies' candidates merged in the order
+the task names them; a conflict fails the attempt. When the agent ends, `directord` stages
+everything it left, writes the commit with plumbing (no hook runs, no branch moves) under
+`refs/director/<mission>/<task>/<attempt>`, puts that commit in the handoff in place of whatever
+the agent claimed, and removes the worktree. Every git call runs with hooks pointed at an empty
+folder, fsmonitor off, system config skipped and the caller's `GIT_*` variables dropped, and a
+repository whose own config names a filter, merge driver or diff program is refused before any
+call that could run one.
+
+Agent runs live in the service's memory. After a restart a provider says it no longer has a run,
+and the request is sent again into a fresh worktree. A service that dies does not end the agent
+processes it started; they finish on their own and their output is lost.
+
 ## Packages
 
 | Package     | Owns                                                                                                                                       |

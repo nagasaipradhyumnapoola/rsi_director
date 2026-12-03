@@ -42,7 +42,8 @@ Usage: director <command> [arguments] [options]
 Projects and missions:
   project add <folder> [--name <name>]   Register a repository
   project list                           List projects
-  start <project> "<goal>"               Start a mission (--plan <file>, --provider <name>,
+  start <project> "<goal>"               Start a mission (--plan <file>, --provider scripted,
+                                         claude-code, codex or opencode,
                                          --max-usd, --max-turns, --max-minutes, --workers,
                                          --retries, --follow)
   list [--limit <n>]                     List missions, newest first

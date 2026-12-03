@@ -205,6 +205,9 @@ importers:
       '@director/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@director/git':
+        specifier: workspace:*
+        version: link:../../packages/git
       '@director/profile':
         specifier: workspace:*
         version: link:../../packages/profile
@@ -216,6 +219,12 @@ importers:
         version: link:../../packages/providers
 
   packages/core: {}
+
+  packages/git:
+    dependencies:
+      '@director/proc':
+        specifier: workspace:*
+        version: link:../proc
 
   packages/proc: {}
 
@@ -232,6 +241,9 @@ importers:
       '@director/core':
         specifier: workspace:*
         version: link:../core
+      '@director/proc':
+        specifier: workspace:*
+        version: link:../proc
 
 packages:
 

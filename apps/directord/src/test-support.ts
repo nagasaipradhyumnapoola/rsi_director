@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -13,6 +14,7 @@ export function scratch() {
   const profileDir = join(dir, 'profile')
   const repo = join(dir, 'repo')
   mkdirSync(repo)
+  execFileSync('git', ['init', '-q', repo])
   return { dir, profileDir, repo, cleanup: () => rmSync(dir, { recursive: true, force: true }) }
 }
 

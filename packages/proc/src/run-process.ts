@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import { killTree } from './kill-tree.js'
+import { LineSplitter } from './line-splitter.js'
 import { resolveCommand } from './resolve-command.js'
 import { TailBuffer } from './tail-buffer.js'
 
@@ -17,6 +18,8 @@ export type RunSpec = {
   input?: string
   /** Aborting ends the whole process tree. */
   signal?: AbortSignal
+  /** Called with each complete line of stdout as it arrives, without its line ending. */
+  onStdoutLine?: (line: string) => void
 }
 
 export type RunResult = {
@@ -80,7 +83,11 @@ export async function runProcess(spec: RunSpec): Promise<RunResult> {
       spec.signal?.removeEventListener('abort', onAbort)
     }
 
-    child.stdout.on('data', (chunk: Buffer) => stdout.push(chunk))
+    const lines = spec.onStdoutLine ? new LineSplitter(spec.onStdoutLine) : null
+    child.stdout.on('data', (chunk: Buffer) => {
+      stdout.push(chunk)
+      lines?.push(chunk)
+    })
     child.stderr.on('data', (chunk: Buffer) => stderr.push(chunk))
     // A program that exits without reading its input makes the write fail; that is not an error.
     child.stdin.on('error', () => undefined)
@@ -92,6 +99,7 @@ export async function runProcess(spec: RunSpec): Promise<RunResult> {
     })
     child.once('close', (code, signal) => {
       finish()
+      lines?.end()
       resolve({
         code,
         signal,

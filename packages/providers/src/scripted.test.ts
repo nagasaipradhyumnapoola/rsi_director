@@ -13,6 +13,7 @@ function request(providerOptions: Record<string, unknown>, attempt = 1): Dispatc
     providerOptions,
     repoRoot: '/repo',
     startCommit: null,
+    baseCommits: [],
     goal: 'goal',
     title: 'A',
     spec: 'do a',

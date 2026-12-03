@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -16,6 +17,7 @@ afterEach(async () => {
 function workspace() {
   dir = mkdtempSync(join(tmpdir(), 'director-cli-'))
   mkdirSync(join(dir, 'repo'))
+  execFileSync('git', ['init', '-q', join(dir, 'repo')])
   let spawned = 0
   const io = (out: string[], err: string[]): Io => ({
     out: (text) => out.push(text),

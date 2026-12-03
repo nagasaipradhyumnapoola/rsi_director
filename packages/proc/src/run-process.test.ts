@@ -23,6 +23,19 @@ describe('runProcess', () => {
     expect(result).toMatchObject({ code: 3, stdout: 'out', stderr: 'err', timedOut: false })
   })
 
+  it('hands over stdout line by line as it arrives', async () => {
+    const lines: string[] = []
+    await runProcess({
+      program: node,
+      args: [
+        '-e',
+        'process.stdout.write("a\\r\\nb"); setTimeout(() => process.stdout.write("c\\nd"), 20)'
+      ],
+      onStdoutLine: (line) => lines.push(line)
+    })
+    expect(lines).toEqual(['a', 'bc', 'd'])
+  })
+
   it('passes input on stdin', async () => {
     const result = await runProcess({
       program: node,

@@ -11,13 +11,22 @@ import {
   serviceEndpoint,
   writeServiceFile
 } from '@director/protocol'
-import { ScriptedProvider, type Provider } from '@director/providers'
+import { Git } from '@director/git'
+import {
+  ClaudeCodeProvider,
+  CodexProvider,
+  OpenCodeProvider,
+  ScriptedProvider,
+  type Provider,
+  type Workspaces
+} from '@director/providers'
 import { Followers } from './followers.js'
 import { createHandlers } from './handlers.js'
 import { MissionRunner } from './runner.js'
 import { serveConnection } from './server.js'
 import { terminalApprovalsOff } from './terminal-approvals.js'
 import { verifierFor } from './verifier.js'
+import { GitWorkspaces } from './workspaces.js'
 import { VERSION } from './version.js'
 
 export type ServiceOptions = {
@@ -38,6 +47,16 @@ export type RunningService = {
   stop: () => Promise<void>
   /** Resolves once the service has stopped, however it was asked to. */
   stopped: Promise<void>
+}
+
+/** Every agent this Director can drive. Each finds its CLI on PATH only when a run starts. */
+function defaultProviders(workspaces: Workspaces): Provider[] {
+  return [
+    new ScriptedProvider(),
+    new ClaudeCodeProvider({ workspaces }),
+    new CodexProvider({ workspaces }),
+    new OpenCodeProvider({ workspaces })
+  ]
 }
 
 export class ServiceAlreadyRunning extends Error {
@@ -111,8 +130,11 @@ export async function startService(options: ServiceOptions): Promise<RunningServ
 
   const db = new DirectorDb(join(options.profileDir, 'director.db'), options.clock ?? systemClock)
   const engine = new DirectorEngine(db)
+  const git = new Git({ noHooksDir: join(options.profileDir, 'git', 'no-hooks') })
   const providers = new Map(
-    (options.providers ?? [new ScriptedProvider()]).map((provider) => [provider.name, provider])
+    (options.providers ?? defaultProviders(new GitWorkspaces(git, options.profileDir))).map(
+      (provider) => [provider.name, provider]
+    )
   )
   const followers = new Followers(engine)
   const runner = new MissionRunner({
@@ -159,6 +181,7 @@ export async function startService(options: ServiceOptions): Promise<RunningServ
     runner,
     followers,
     providers,
+    git,
     state,
     info: { version: VERSION, pid: process.pid, profile: options.profileDir, startedAt },
     stop: () => void stop()

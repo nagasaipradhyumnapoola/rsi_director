@@ -14,7 +14,7 @@ import { appendEvent, setMissionState, setTaskState } from './events.js'
 import { findProject } from './projects.js'
 import { retryOrFail, rollup } from './progress.js'
 import { attemptsWhere, getAttempt, getMission, getTask, listTasks, newId } from './records.js'
-import { readyTasks } from './scheduling.js'
+import { dependencyCommits, readyTasks } from './scheduling.js'
 import { checkAttempt, isAttemptTerminal, isMissionTerminal } from './transitions.js'
 
 type Packs = Record<string, { id: string; text: string }>
@@ -81,6 +81,7 @@ export function claimNext(db: DirectorDb, missionId: string, packs: Packs = {}):
       providerOptions: mission.providerOptions,
       repoRoot: project.repoRoot,
       startCommit: mission.startCommit,
+      baseCommits: dependencyCommits(tasks, task),
       goal: mission.goal,
       title: task.title,
       spec: task.spec,

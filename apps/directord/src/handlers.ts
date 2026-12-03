@@ -1,5 +1,5 @@
 import { statSync } from 'node:fs'
-import { isAbsolute } from 'node:path'
+import { isAbsolute, resolve } from 'node:path'
 import {
   DEFAULT_BUDGET,
   DirectorError,
@@ -10,6 +10,7 @@ import {
   type TaskSpec
 } from '@director/core'
 import { Params, type Channel, type Method, type ServiceStatus } from '@director/protocol'
+import { headCommit, repoRoot, type Git } from '@director/git'
 import { parseScript, type Provider } from '@director/providers'
 import type { Followers, Push } from './followers.js'
 import type { MissionRunner } from './runner.js'
@@ -22,6 +23,7 @@ export type HandlerContext = {
   runner: MissionRunner
   followers: Followers
   providers: ReadonlyMap<string, Provider>
+  git: Git
   /** Lives only in this process, so nothing on disk can turn terminal approvals on. */
   state: TerminalApprovals
   info: Omit<ServiceStatus, 'terminalApprovals' | 'providers' | 'activeMissions'>
@@ -108,7 +110,7 @@ export function createHandlers(ctx: HandlerContext): Handlers {
       turnOff(ctx.state)
       return { terminalApprovals: false }
     },
-    'project.add': (params) => {
+    'project.add': async (params) => {
       const path = params.str('path', 1_000)
       if (!isAbsolute(path)) {
         throw invalid(`Give the project's folder as an absolute path, not ${path}.`)
@@ -116,10 +118,14 @@ export function createHandlers(ctx: HandlerContext): Handlers {
       if (!statSync(path, { throwIfNoEntry: false })?.isDirectory()) {
         throw invalid(`No folder at ${path}.`)
       }
-      return engine.registerProject(path, params.optStr('name', 64))
+      const root = await repoRoot(ctx.git, path)
+      if (!root) {
+        throw invalid(`${path} is not inside a git repository. Run git init there first.`)
+      }
+      return engine.registerProject(resolve(root), params.optStr('name', 64))
     },
     'project.list': () => engine.listProjects(),
-    'mission.start': (params, session) => {
+    'mission.start': async (params, session) => {
       const goal = params.str('goal', 4_000)
       const provider = params.optStr('provider', 64) ?? 'scripted'
       if (!ctx.providers.has(provider)) {
@@ -135,8 +141,9 @@ export function createHandlers(ctx: HandlerContext): Handlers {
       if (provider === 'scripted') {
         parseScript(providerOptions)
       }
+      const project = engine.findProject(params.str('project', 1_000))
       const created = engine.createMission({
-        project: params.str('project', 1_000),
+        project: project.id,
         goal,
         tasks: parseTasks(params.optList('tasks', 100), goal),
         provider,
@@ -144,7 +151,8 @@ export function createHandlers(ctx: HandlerContext): Handlers {
         outcomes: params.optStrList('outcomes', 50),
         budget,
         policyVersion: STARTING_POLICY,
-        startCommit: null
+        // Real agents start from here; scripted runs never touch the repository.
+        startCommit: await headCommit(ctx.git, project.repoRoot)
       })
       touched(created.id)
       return created
