@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { tmpdir } from 'node:os'
-import { posix } from 'node:path'
+import { isAbsolute, posix } from 'node:path'
 
 /** Unix sockets fail to bind past roughly 104 bytes on some systems. */
 const MAX_SOCKET_PATH = 100
@@ -12,18 +12,41 @@ const digest = (profileDir: string, platform: NodeJS.Platform): string =>
     .slice(0, 20)
 
 /**
- * Where a profile's service listens: a named pipe on Windows, a socket in the profile folder
- * elsewhere. One profile, one address, so a second service cannot start on the same database.
+ * The address whose binding makes a service the profile's only one. Elsewhere than Windows,
+ * clients connect here too: a socket inside the profile folder, which only the user can enter.
+ * On Windows clients never use it, so a pipe of that name made by someone else can block a start
+ * but never receive a token.
  */
 export function serviceEndpoint(
   profileDir: string,
-  platform: NodeJS.Platform = process.platform
+  platform: NodeJS.Platform = process.platform,
+  env: NodeJS.ProcessEnv = process.env
 ): string {
+  const name = `director-${digest(profileDir, platform)}`
   if (platform === 'win32') {
-    return `\\\\.\\pipe\\director-${digest(profileDir, platform)}`
+    return `\\\\.\\pipe\\${name}-lock`
   }
   const inProfile = posix.join(profileDir, 'directord.sock')
-  return Buffer.byteLength(inProfile) <= MAX_SOCKET_PATH
-    ? inProfile
-    : posix.join(tmpdir(), `director-${digest(profileDir, platform)}.sock`)
+  if (Buffer.byteLength(inProfile) <= MAX_SOCKET_PATH) {
+    return inProfile
+  }
+  // Only per-user folders: a shared one such as /tmp would let another user take the name first.
+  const runtime = env.XDG_RUNTIME_DIR
+  if (platform === 'darwin') {
+    return posix.join(tmpdir(), `${name}.sock`)
+  }
+  if (runtime && isAbsolute(runtime)) {
+    return posix.join(runtime, `${name}.sock`)
+  }
+  throw new Error(
+    `The profile path ${profileDir} is too long for a socket. Set DIRECTOR_HOME to a shorter absolute path.`
+  )
+}
+
+/**
+ * Where clients connect. On Windows it is a pipe with a fresh random name each launch, written
+ * only to the user's service file, so nobody can create it first and collect what clients send.
+ */
+export function clientEndpoint(lock: string, platform: NodeJS.Platform = process.platform): string {
+  return platform === 'win32' ? `\\\\.\\pipe\\director-${randomBytes(16).toString('hex')}` : lock
 }

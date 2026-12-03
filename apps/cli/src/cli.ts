@@ -53,7 +53,8 @@ Control:
   cancel <mission> [--reason <text>]     Stop the mission and its runs
   budget <mission> --max-usd <n> ...     Change limits; raising one needs a person
   approvals <mission>                    List a mission's approvals
-  approve <approval> / decline <approval>   Needs a person (see the desktop app)
+  approve <approval> / decline <approval>   Needs a person: the desktop app, or --code <code>
+                                         from it once it allows terminal approvals
 
 Service and machine:
   service status | stop                  The background service for this profile
@@ -92,6 +93,7 @@ const OPTIONS = {
   plan: { type: 'string' },
   provider: { type: 'string' },
   reason: { type: 'string' },
+  code: { type: 'string' },
   limit: { type: 'string' },
   'max-usd': { type: 'string' },
   'max-turns': { type: 'string' },

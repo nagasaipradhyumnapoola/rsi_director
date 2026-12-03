@@ -1,7 +1,7 @@
 export * from './frames.js'
 export * from './methods.js'
 export { Params } from './params.js'
-export { serviceEndpoint } from './endpoint.js'
+export { clientEndpoint, serviceEndpoint } from './endpoint.js'
 export {
   newToken,
   readServiceFile,

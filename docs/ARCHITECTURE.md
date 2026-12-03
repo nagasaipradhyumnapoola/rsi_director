@@ -19,9 +19,14 @@ events from a sequence number, then streams new ones, each once and in order, un
 settles. Frames are capped at 1 MiB, and a client that stops reading is disconnected.
 
 Every connection starts with a hello carrying the service token. The service writes a fresh token
-to `directord.json` in the profile, readable only by the user, each time it starts; the address
-itself is a socket inside the profile folder, or a named pipe on Windows. A hello that also
-carries the desktop's per-launch secret makes the connection a person channel.
+to `directord.json` in the profile, readable only by the user, each time it starts. Elsewhere than
+Windows the address is a socket inside the profile folder, which only the user can enter; when the
+profile path is too long for a socket it falls back to the user's own runtime folder, never a
+shared one such as `/tmp`. On Windows the service holds a lock pipe named after the profile, which
+makes it the profile's only service, and serves clients on a second pipe with a fresh random name
+written only to `directord.json`, so nobody can create the client pipe first and collect what
+clients send. A hello that also carries the desktop's per-launch secret makes the connection a
+person channel.
 
 The service drives each mission with one loop at a time: claim a task, send it, record what the
 provider reports, verify candidates, repeat. It asks providers about any send whose outcome it does
@@ -34,8 +39,14 @@ Some actions need a person: approving or declining, changing a project's evaluat
 reasoner's route or key, raising a mission's budget, changing project memory (adding, pinning,
 forgetting or compacting entries), and promoting or rolling back a workflow policy. `directord` accepts them
 only on the desktop channel, or from the CLI after a person turns on terminal approvals in the
-desktop. That switch lives in the service's memory and resets when it restarts, so nothing on disk
-can turn it on.
+desktop and passes the eight-character code the desktop shows with `--code`. Five wrong codes turn
+terminal approvals off again. The switch and its code live in the service's memory and reset when it
+restarts, so nothing on disk can turn them on. Starting a mission with a budget above the defaults
+counts as raising it.
+
+Director is not a sandbox. Workers run as the same operating-system user as the service, so the
+person checks stop a mistaken or misled agent from approving its own work through Director; they
+do not stop a process that is already hostile on the machine.
 
 Workers never get a channel to `directord`. They run in their own worktrees with their own CLI
 sign-in, and their output comes back as provider events.

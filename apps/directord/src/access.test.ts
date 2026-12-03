@@ -54,8 +54,37 @@ describe('who may do what', () => {
       /Only a person/
     )
 
-    await person.call('terminal.allow', { allowed: true })
-    expect((await decide()).decidedBy).toBe('person:terminal')
+    const { code } = await person.call('terminal.allow', { allowed: true })
+    // Allowed, but without the code the desktop showed, a terminal request is still refused.
+    await expect(decide()).rejects.toThrow(/Only a person/)
+    const decided = await terminal.call('approval.decide', {
+      id: approval.id,
+      decision: 'grant',
+      shownHash: approval.subjectHash,
+      code: code?.toLowerCase()
+    })
+    expect(decided.decidedBy).toBe('person:terminal')
+  })
+
+  it('switches terminal approvals off after repeated wrong codes', async () => {
+    const { terminal, person, mission } = await setup()
+    const { code } = await person.call('terminal.allow', { allowed: true })
+    const raise = (given: string) =>
+      terminal.call('budget.update', { mission: mission.id, patch: { maxUsd: 9 }, code: given })
+    for (const wrong of ['A', 'B', 'C', 'D', 'E']) {
+      // oxlint-disable-next-line no-await-in-loop -- each guess must land before the next
+      await expect(raise(wrong)).rejects.toThrow(/Only a person/)
+    }
+    await expect(raise(code ?? '')).rejects.toThrow(/Only a person/)
+    expect((await terminal.call('service.status', {})).terminalApprovals).toBe(false)
+  })
+
+  it('needs a person to start a mission with more than the default budget', async () => {
+    const { terminal, person } = await setup()
+    const startBig = (caller: typeof terminal) =>
+      caller.call('mission.start', { project: 'demo', goal: 'Big one', budget: { maxUsd: 50 } })
+    await expect(startBig(terminal)).rejects.toThrow(/budget above the defaults/)
+    expect((await startBig(person)).budget.maxUsd).toBe(50)
   })
 
   it('takes decisions from the desktop as a person', async () => {

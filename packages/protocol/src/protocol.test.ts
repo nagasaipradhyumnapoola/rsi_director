@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { serviceEndpoint } from './endpoint.js'
+import { clientEndpoint, serviceEndpoint } from './endpoint.js'
 import { FrameDecoder, encodeFrame } from './frames.js'
 import { Params } from './params.js'
 
@@ -39,12 +39,26 @@ describe('params', () => {
 })
 
 describe('endpoint', () => {
-  it('gives each profile its own address', () => {
+  it('gives each profile its own lock address', () => {
     const a = serviceEndpoint('C:\\Users\\me\\Director', 'win32')
-    expect(a).toMatch(/^\\\\\.\\pipe\\director-[0-9a-f]{20}$/)
+    expect(a).toMatch(/^\\\\\.\\pipe\\director-[0-9a-f]{20}-lock$/)
     expect(serviceEndpoint('c:\\users\\me\\director', 'win32')).toBe(a)
     expect(serviceEndpoint('/home/me/director', 'linux')).toBe('/home/me/director/directord.sock')
-    const long = serviceEndpoint(`/home/me/${'x'.repeat(120)}`, 'linux')
-    expect(long).toMatch(/director-[0-9a-f]{20}\.sock$/)
+  })
+
+  it('never falls back to a folder other users share', () => {
+    const long = `/home/me/${'x'.repeat(120)}`
+    expect(serviceEndpoint(long, 'linux', { XDG_RUNTIME_DIR: '/run/user/1000' })).toMatch(
+      /^\/run\/user\/1000\/director-[0-9a-f]{20}\.sock$/
+    )
+    expect(() => serviceEndpoint(long, 'linux', {})).toThrow(/Set DIRECTOR_HOME/)
+  })
+
+  it('gives Windows clients a fresh unguessable pipe each launch', () => {
+    const lock = serviceEndpoint('C:\\p', 'win32')
+    const one = clientEndpoint(lock, 'win32')
+    expect(one).toMatch(/^\\\\\.\\pipe\\director-[0-9a-f]{32}$/)
+    expect(one).not.toBe(clientEndpoint(lock, 'win32'))
+    expect(clientEndpoint('/p/directord.sock', 'linux')).toBe('/p/directord.sock')
   })
 })

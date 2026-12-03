@@ -3,7 +3,15 @@ import { resolve } from 'node:path'
 import type { StartMission } from '@director/protocol'
 import { EXIT } from '../exit.js'
 import { formatDetail, formatMissions, formatProjects } from '../format.js'
-import { budgetFlags, need, numberFlag, print, UsageError, type Command } from './context.js'
+import {
+  budgetFlags,
+  codeOf,
+  need,
+  numberFlag,
+  print,
+  UsageError,
+  type Command
+} from './context.js'
 import { followMission } from './watch.js'
 
 export const project: Command = async (client, args, values, io) => {
@@ -52,7 +60,8 @@ export const start: Command = async (client, args, values, io) => {
     project: projectRef,
     goal,
     ...(typeof values.provider === 'string' ? { provider: values.provider } : {}),
-    ...(Object.keys(budget).length > 0 ? { budget } : {})
+    ...(Object.keys(budget).length > 0 ? { budget } : {}),
+    ...codeOf(values)
   })
   if (values.follow) {
     if (!io.json) {

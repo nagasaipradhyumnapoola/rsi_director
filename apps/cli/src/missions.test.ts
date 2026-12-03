@@ -67,8 +67,13 @@ describe('director missions', () => {
   it('keeps person-only actions from the terminal', async () => {
     const { run } = workspace()
     await run('project', 'add', 'repo', '--name', 'demo')
+    // A run that never ends keeps the mission open while the terminal tries its luck.
+    writeFileSync(
+      join(dir, 'hang.json'),
+      JSON.stringify({ providerOptions: { tasks: { main: [{ outcome: 'hang' }] } } })
+    )
     const started = JSON.parse(
-      (await run('start', 'demo', 'Wait', '--json', '--max-usd', '1')).out
+      (await run('start', 'demo', 'Wait', '--json', '--max-usd', '1', '--plan', 'hang.json')).out
     ) as { id: string }
     const raise = await run('budget', started.id, '--max-usd', '50')
     expect(raise.code).toBe(EXIT.problem)
@@ -79,6 +84,8 @@ describe('director missions', () => {
     expect(approve.code).toBe(EXIT.problem)
     expect(approve.err).toMatch(/Only a person can decide an approval/)
     expect((await run('approvals', started.id)).out).toMatch(/pending\s+push commit=c0ffee1/)
+    const big = await run('start', 'demo', 'Big', '--max-usd', '500')
+    expect(big.err).toMatch(/budget above the defaults/)
   })
 
   it('reports usage mistakes and a missing service plainly', async () => {

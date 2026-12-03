@@ -1,7 +1,7 @@
 import { subjectHash } from '@director/core'
 import { EXIT } from '../exit.js'
 import { formatApprovals, usd } from '../format.js'
-import { budgetFlags, need, print, UsageError, type Command } from './context.js'
+import { budgetFlags, codeOf, need, print, UsageError, type Command } from './context.js'
 
 const reasonOf = (values: Record<string, unknown>) =>
   typeof values.reason === 'string' ? { reason: values.reason } : {}
@@ -39,7 +39,8 @@ export const budget: Command = async (client, args, values, io) => {
   }
   const mission = await client.call('budget.update', {
     mission: need(args, 0, 'a mission ID'),
-    patch
+    patch,
+    ...codeOf(values)
   })
   const limits = mission.budget
   print(
@@ -60,7 +61,7 @@ export const approvals: Command = async (client, args, _values, io) => {
 /** Shows exactly what is being decided, then binds the decision to that. */
 const decide =
   (decision: 'grant' | 'decline'): Command =>
-  async (client, args, _values, io) => {
+  async (client, args, values, io) => {
     const approval = await client.call('approval.get', { id: need(args, 0, 'an approval ID') })
     if (!io.json) {
       io.out(
@@ -70,7 +71,8 @@ const decide =
     const decided = await client.call('approval.decide', {
       id: approval.id,
       decision,
-      shownHash: subjectHash(approval.action, approval.subject)
+      shownHash: subjectHash(approval.action, approval.subject),
+      ...codeOf(values)
     })
     print(io, decided, () => `Approval ${decided.id} is ${decided.state}.`)
     return EXIT.ok

@@ -54,6 +54,8 @@ export type StartMission = {
 }
 
 type Ref = { mission: string }
+/** From the terminal, a person-only action needs the code the desktop showed. */
+type PersonCode = { code?: string }
 type Empty = Record<string, never>
 
 /** Every request the service answers, with what it takes and gives back. */
@@ -61,10 +63,14 @@ export type Methods = {
   hello: { params: Hello; result: HelloResult }
   'service.status': { params: Empty; result: ServiceStatus }
   'service.stop': { params: Empty; result: { stopping: true } }
-  'terminal.allow': { params: { allowed: boolean }; result: { terminalApprovals: boolean } }
+  /** Turning them on returns the code the terminal must give with each person-only request. */
+  'terminal.allow': {
+    params: { allowed: boolean }
+    result: { terminalApprovals: boolean; code?: string }
+  }
   'project.add': { params: { path: string; name?: string }; result: Project }
   'project.list': { params: Empty; result: Project[] }
-  'mission.start': { params: StartMission; result: Mission }
+  'mission.start': { params: StartMission & PersonCode; result: Mission }
   'mission.list': { params: { limit?: number }; result: Mission[] }
   'mission.status': { params: Ref; result: MissionDetail }
   'mission.events': {
@@ -79,11 +85,14 @@ export type Methods = {
   'mission.pause': { params: Ref & { reason?: string }; result: Mission }
   'mission.resume': { params: Ref; result: Mission }
   'mission.cancel': { params: Ref & { reason?: string }; result: Mission }
-  'budget.update': { params: Ref & { patch: Partial<BudgetLimits> }; result: Mission }
+  'budget.update': {
+    params: Ref & PersonCode & { patch: Partial<BudgetLimits> }
+    result: Mission
+  }
   'approval.list': { params: Ref; result: Approval[] }
   'approval.get': { params: { id: string }; result: Approval }
   'approval.decide': {
-    params: { id: string; decision: 'grant' | 'decline'; shownHash: string }
+    params: PersonCode & { id: string; decision: 'grant' | 'decline'; shownHash: string }
     result: Approval
   }
 }

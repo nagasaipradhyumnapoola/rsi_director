@@ -3,12 +3,19 @@ import { connect, createServer, type Server, type Socket } from 'node:net'
 import { join } from 'node:path'
 import { DirectorDb, DirectorEngine, systemClock, type Clock } from '@director/core'
 import { ensureProfile } from '@director/profile'
-import { newToken, removeServiceFile, serviceEndpoint, writeServiceFile } from '@director/protocol'
+import {
+  clientEndpoint,
+  newToken,
+  removeServiceFile,
+  serviceEndpoint,
+  writeServiceFile
+} from '@director/protocol'
 import { ScriptedProvider, type Provider } from '@director/providers'
 import { Followers } from './followers.js'
 import { createHandlers } from './handlers.js'
 import { MissionRunner } from './runner.js'
 import { serveConnection } from './server.js'
+import { terminalApprovalsOff } from './terminal-approvals.js'
 import { verifierFor } from './verifier.js'
 import { VERSION } from './version.js'
 
@@ -85,10 +92,20 @@ async function bind(server: Server, endpoint: string): Promise<void> {
 export async function startService(options: ServiceOptions): Promise<RunningService> {
   const log = options.log ?? (() => {})
   await ensureProfile(options.profileDir)
-  const endpoint = serviceEndpoint(options.profileDir)
+  if (process.platform !== 'win32') {
+    // The socket and the token file live here; a folder made earlier may be looser than that.
+    await chmod(options.profileDir, 0o700)
+  }
+  const lock = serviceEndpoint(options.profileDir)
+  const endpoint = clientEndpoint(lock)
   const sockets = new Set<Socket>()
   const server = createServer()
-  await bind(server, endpoint)
+  // Where clients use a different address, the lock only holds the name; it serves nobody.
+  const lockServer = endpoint === lock ? null : createServer((socket) => socket.destroy())
+  await bind(lockServer ?? server, lock)
+  if (lockServer) {
+    await listen(server, endpoint)
+  }
 
   const db = new DirectorDb(join(options.profileDir, 'director.db'), options.clock ?? systemClock)
   const engine = new DirectorEngine(db)
@@ -106,7 +123,7 @@ export async function startService(options: ServiceOptions): Promise<RunningServ
   })
   const token = newToken()
   const startedAt = new Date().toISOString()
-  const state = { terminalApprovals: false }
+  const state = terminalApprovalsOff()
 
   let resolveStopped: (() => void) | undefined
   const stopped = new Promise<void>((resolve) => {
@@ -124,6 +141,9 @@ export async function startService(options: ServiceOptions): Promise<RunningServ
         socket.destroy()
       }
       await closed
+      await new Promise<void>((resolve) =>
+        lockServer ? lockServer.close(() => resolve()) : resolve()
+      )
       await Promise.all([...providers.values()].map((provider) => provider.close()))
       db.close()
       await removeServiceFile(options.profileDir, token)
@@ -150,7 +170,7 @@ export async function startService(options: ServiceOptions): Promise<RunningServ
       version: VERSION,
       handlers,
       followers,
-      terminalApprovals: () => state.terminalApprovals,
+      terminalApprovals: () => state.on,
       log
     })
   })

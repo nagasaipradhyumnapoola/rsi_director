@@ -3,6 +3,7 @@ import { isAbsolute } from 'node:path'
 import {
   DEFAULT_BUDGET,
   DirectorError,
+  budgetWidens,
   personRequired,
   type BudgetLimits,
   type DirectorEngine,
@@ -12,6 +13,7 @@ import { Params, type Channel, type Method, type ServiceStatus } from '@director
 import { parseScript, type Provider } from '@director/providers'
 import type { Followers, Push } from './followers.js'
 import type { MissionRunner } from './runner.js'
+import { codeMatches, turnOff, turnOn, type TerminalApprovals } from './terminal-approvals.js'
 
 export type Session = { channel: Channel; push: Push; owner: object }
 
@@ -21,7 +23,7 @@ export type HandlerContext = {
   followers: Followers
   providers: ReadonlyMap<string, Provider>
   /** Lives only in this process, so nothing on disk can turn terminal approvals on. */
-  state: { terminalApprovals: boolean }
+  state: TerminalApprovals
   info: Omit<ServiceStatus, 'terminalApprovals' | 'providers' | 'activeMissions'>
   stop: () => void
 }
@@ -74,8 +76,8 @@ function parseTasks(list: unknown[] | undefined, goal: string): TaskSpec[] {
 export function createHandlers(ctx: HandlerContext): Handlers {
   const { engine, runner, followers } = ctx
   const mission = (params: Params) => engine.resolveMission(params.str('mission', 64))
-  const personAllowed = (session: Session) =>
-    session.channel === 'person' || ctx.state.terminalApprovals
+  const personAllowed = (session: Session, params: Params) =>
+    session.channel === 'person' || codeMatches(ctx.state, params.optStr('code', 32))
   const touched = (missionId: string) => {
     followers.changed(missionId)
     runner.kick(missionId)
@@ -84,7 +86,7 @@ export function createHandlers(ctx: HandlerContext): Handlers {
   return {
     'service.status': () => ({
       ...ctx.info,
-      terminalApprovals: ctx.state.terminalApprovals,
+      terminalApprovals: ctx.state.on,
       providers: [...ctx.providers.keys()],
       activeMissions: engine
         .listMissions(10_000)
@@ -99,8 +101,11 @@ export function createHandlers(ctx: HandlerContext): Handlers {
       if (session.channel !== 'person') {
         throw personRequired('turn terminal approvals on or off')
       }
-      ctx.state.terminalApprovals = params.bool('allowed')
-      return { terminalApprovals: ctx.state.terminalApprovals }
+      if (params.bool('allowed')) {
+        return { terminalApprovals: true, code: turnOn(ctx.state) }
+      }
+      turnOff(ctx.state)
+      return { terminalApprovals: false }
     },
     'project.add': (params) => {
       const path = params.str('path', 1_000)
@@ -113,13 +118,17 @@ export function createHandlers(ctx: HandlerContext): Handlers {
       return engine.registerProject(path, params.optStr('name', 64))
     },
     'project.list': () => engine.listProjects(),
-    'mission.start': (params) => {
+    'mission.start': (params, session) => {
       const goal = params.str('goal', 4_000)
       const provider = params.optStr('provider', 64) ?? 'scripted'
       if (!ctx.providers.has(provider)) {
         throw invalid(
           `Unknown provider ${provider}. This Director has ${[...ctx.providers.keys()].join(', ')}.`
         )
+      }
+      const budget = parseBudget(params.optRecord('budget'))
+      if (budget && budgetWidens(DEFAULT_BUDGET, budget) && !personAllowed(session, params)) {
+        throw personRequired('start a mission with a budget above the defaults')
       }
       const providerOptions = params.optRecord('providerOptions') ?? {}
       if (provider === 'scripted') {
@@ -132,7 +141,7 @@ export function createHandlers(ctx: HandlerContext): Handlers {
         provider,
         providerOptions,
         outcomes: params.optStrList('outcomes', 50),
-        budget: parseBudget(params.optRecord('budget')),
+        budget,
         policyVersion: STARTING_POLICY,
         startCommit: null
       })
@@ -176,14 +185,14 @@ export function createHandlers(ctx: HandlerContext): Handlers {
       if (!patch || Object.keys(patch).length === 0) {
         throw invalid('Name at least one budget limit to change.')
       }
-      const updated = engine.updateBudget(mission(params).id, patch, personAllowed(session))
+      const updated = engine.updateBudget(mission(params).id, patch, personAllowed(session, params))
       touched(updated.id)
       return updated
     },
     'approval.list': (params) => engine.missionDetail(mission(params).id).approvals,
     'approval.get': (params) => engine.getApproval(params.str('id', 64)),
     'approval.decide': (params, session) => {
-      if (!personAllowed(session)) {
+      if (!personAllowed(session, params)) {
         throw personRequired('decide an approval')
       }
       const decided = engine.decideApproval(

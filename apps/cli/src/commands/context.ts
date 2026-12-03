@@ -63,3 +63,8 @@ export function budgetFlags(values: Values): Record<string, number> {
   }
   return patch
 }
+
+/** The desktop's terminal approval code, for person-only actions from the terminal. */
+export function codeOf(values: Values): { code?: string } {
+  return typeof values.code === 'string' ? { code: values.code } : {}
+}
