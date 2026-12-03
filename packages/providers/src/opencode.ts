@@ -14,8 +14,23 @@ import { CliAgentProvider, type Launch } from './cli-agent.js'
 import type { Workspace } from './workspace.js'
 
 /**
- * OpenCode's run command, reading its JSON events. It reads the prompt from stdin and turns down
- * any permission it would have asked for, so it never waits on a person.
+ * What OpenCode may do in a Director run. Its own defaults allow every tool, shell and web
+ * included, with no sandbox, so this is set explicitly: edit files in the checkout, nothing
+ * else. Denied rather than asked, since a run never has a person to ask.
+ */
+const PERMISSIONS = {
+  edit: 'allow',
+  read: 'allow',
+  bash: 'deny',
+  webfetch: 'deny',
+  websearch: 'deny',
+  external_directory: 'deny',
+  doom_loop: 'deny'
+}
+
+/**
+ * OpenCode's run command, reading its JSON events. The prompt goes over stdin, and the
+ * permissions above arrive through OPENCODE_CONFIG_CONTENT.
  */
 export class OpenCodeProvider extends CliAgentProvider {
   readonly name = 'opencode'
@@ -36,7 +51,8 @@ export class OpenCodeProvider extends CliAgentProvider {
         workspace.path,
         ...(options.model ? ['--model', options.model] : [])
       ],
-      input: prompt
+      input: prompt,
+      env: { OPENCODE_CONFIG_CONTENT: JSON.stringify({ permission: PERMISSIONS }) }
     }
   }
 

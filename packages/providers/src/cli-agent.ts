@@ -16,7 +16,12 @@ export type CliAgentConfig = {
 }
 
 /** How one agent's CLI is started for a request. */
-export type Launch = { args: string[]; input: string }
+export type Launch = {
+  args: string[]
+  input: string
+  /** Variables added to the agent's environment, such as a config it must run under. */
+  env?: Record<string, string>
+}
 
 type Run = {
   request: DispatchRequest
@@ -130,7 +135,7 @@ export abstract class CliAgentProvider implements Provider {
       program: this.config.program ?? this.program,
       args: [...(this.config.prefixArgs ?? []), ...launch.args],
       cwd: workspace.path,
-      env: this.config.env ?? process.env,
+      env: { ...(this.config.env ?? process.env), ...launch.env },
       input: launch.input,
       timeoutMs: options.timeoutMs,
       maxOutputBytes: 256 * 1024,

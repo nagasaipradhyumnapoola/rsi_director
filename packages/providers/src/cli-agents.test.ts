@@ -17,7 +17,7 @@ const mode = process.env.FAKE_MODE
 let prompt = ''
 process.stdin.on('data', (chunk) => { prompt += chunk })
 process.stdin.on('end', () => {
-  fs.writeFileSync('call.json', JSON.stringify({ args, prompt }))
+  fs.writeFileSync('call.json', JSON.stringify({ args, prompt, config: process.env.OPENCODE_CONFIG_CONTENT }))
   const say = (value) => process.stdout.write(JSON.stringify(value) + '\\n')
   if (mode === 'hang') { setInterval(() => {}, 1000); return }
   if (flavor === 'claude') {
@@ -171,6 +171,9 @@ describe('CLI agent providers', () => {
     const opencode = setup('opencode')
     await opencode.provider.send(request(), opencode.emit)
     expect(await opencode.ended).toMatchObject({ handoff: { summary: 'OpenCode did it.' } })
+    const { permission } = JSON.parse(opencode.call().config)
+    expect(permission).toMatchObject({ edit: 'allow', bash: 'deny', webfetch: 'deny' })
+    expect(permission.external_directory).toBe('deny')
     expect(opencode.events.find((event) => event.kind === 'usage')).toMatchObject({
       inputTokens: 5,
       outputTokens: 3,
