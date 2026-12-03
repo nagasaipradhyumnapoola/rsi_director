@@ -9,7 +9,7 @@ import type {
   ReconcileAction,
   SendTicket
 } from './dispatch-contract.js'
-import { budgetRoom, budgetStatus, settle } from './budget.js'
+import { budgetRoom, budgetStatus, reportedCost, settle, tokenCount } from './budget.js'
 import { appendEvent, setMissionState, setTaskState } from './events.js'
 import { findProject } from './projects.js'
 import { retryOrFail, rollup } from './progress.js'
@@ -194,10 +194,10 @@ export function ingestEvent(db: DirectorDb, event: ProviderEvent): boolean {
           `UPDATE attempts SET input_tokens = input_tokens + ?, output_tokens = output_tokens + ?,
              reported_usd = CASE WHEN ? IS NULL THEN reported_usd ELSE COALESCE(reported_usd, 0) + ? END
            WHERE id = ?`,
-          Math.max(0, Math.trunc(event.inputTokens)),
-          Math.max(0, Math.trunc(event.outputTokens)),
-          event.costUsd,
-          event.costUsd,
+          tokenCount(event.inputTokens),
+          tokenCount(event.outputTokens),
+          reportedCost(event.costUsd),
+          reportedCost(event.costUsd),
           attempt.id
         )
         break

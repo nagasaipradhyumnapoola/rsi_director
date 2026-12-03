@@ -71,6 +71,32 @@ describe('dispatch protocol', () => {
     expect(engine.countEvents(m.id, 'provider.usage')).toBe(1)
   })
 
+  it('ignores a cost or token count that is not a sane number, so spend cannot go down', () => {
+    const { engine } = setup()
+    const m = mission(engine, [task('a')])
+    const sent = claimAndSend(engine, m.id)
+    const base = { operationId: sent.operationId, kind: 'usage' as const }
+    engine.ingestEvent({
+      ...base,
+      eventId: 'u1',
+      inputTokens: Number.NaN,
+      outputTokens: -5,
+      costUsd: -10
+    })
+    engine.ingestEvent({
+      ...base,
+      eventId: 'u2',
+      inputTokens: 1,
+      outputTokens: 1,
+      costUsd: Number.NaN
+    })
+    engine.ingestEvent({ operationId: sent.operationId, eventId: 'f', kind: 'failed', reason: 'x' })
+    const detail = engine.missionDetail(m.id)
+    expect(detail.attempts[0]).toMatchObject({ inputTokens: 1, outputTokens: 1, reportedUsd: null })
+    // Nothing valid was reported, so the run is charged the estimate.
+    expect(detail.budget.usdSpent).toBe(0.25)
+  })
+
   it('never sends twice, and resends only after the provider proves it never got the request', () => {
     const { engine } = setup()
     const m = mission(engine, [task('a')])

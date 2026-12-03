@@ -63,7 +63,7 @@ export function settle(db: DirectorDb, attempt: Attempt, consumed: boolean): voi
   if (!attempt.held) {
     return
   }
-  const charged = attempt.reportedUsd ?? (consumed ? attempt.reservedUsd : 0)
+  const charged = Math.max(0, attempt.reportedUsd ?? (consumed ? attempt.reservedUsd : 0))
   db.run(
     'UPDATE attempts SET held = 0, charged_turn = ?, charged_usd = ? WHERE id = ? AND held = 1',
     consumed ? 1 : 0,
@@ -105,4 +105,17 @@ export function budgetWidens(current: BudgetLimits, patch: Partial<BudgetLimits>
 
 function round(value: number): number {
   return Math.round(value * 1e6) / 1e6
+}
+
+/** Provider numbers are untrusted: anything not a finite count becomes zero. */
+export function tokenCount(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : 0
+}
+
+/**
+ * A cost that is not a finite amount of zero or more is ignored, so the attempt is charged the
+ * estimate instead: a bad report can never lower what the budget counts.
+ */
+export function reportedCost(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null
 }
