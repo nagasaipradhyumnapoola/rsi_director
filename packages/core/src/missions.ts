@@ -1,6 +1,6 @@
 import { DEFAULT_BUDGET, type BudgetLimits, type Mission, type TaskSpec } from './contract.js'
 import type { DirectorDb } from './db.js'
-import { invalid } from './errors.js'
+import { invalid, notFound } from './errors.js'
 import { appendEvent } from './events.js'
 import { findProject } from './projects.js'
 import { getMission, missionFrom, newId } from './records.js'
@@ -11,6 +11,7 @@ export type NewMission = {
   outcomes?: string[]
   tasks: TaskSpec[]
   provider: string
+  providerOptions?: Record<string, unknown>
   policyVersion: string
   startCommit?: string | null
   budget?: Partial<BudgetLimits>
@@ -88,26 +89,44 @@ export function validateTasks(tasks: TaskSpec[]): void {
   }
 }
 
+const MAX_OPTIONS_BYTES = 64 * 1024
+
+function providerOptionsText(options: Record<string, unknown> | undefined): string {
+  if (options === undefined) {
+    return '{}'
+  }
+  if (typeof options !== 'object' || options === null || Array.isArray(options)) {
+    throw invalid('Provider options must be an object.')
+  }
+  const text = JSON.stringify(options)
+  if (Buffer.byteLength(text) > MAX_OPTIONS_BYTES) {
+    throw invalid('Provider options must be at most 64 KiB of JSON.')
+  }
+  return text
+}
+
 export function createMission(db: DirectorDb, input: NewMission): Mission {
   const goal = input.goal.trim()
   if (!goal || goal.length > 4_000) {
     throw invalid('A mission needs a goal of at most 4000 characters.')
   }
   validateTasks(input.tasks)
+  const options = providerOptionsText(input.providerOptions)
   const budget = validateBudget({ ...DEFAULT_BUDGET, ...input.budget })
   return db.tx(() => {
     const project = findProject(db, input.project)
     const id = newId('msn')
     const now = db.now()
     db.run(
-      `INSERT INTO missions (id, project_id, goal, outcomes, provider, policy_version, state,
-         start_commit, budget, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?)`,
+      `INSERT INTO missions (id, project_id, goal, outcomes, provider, provider_options,
+         policy_version, state, start_commit, budget, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?)`,
       id,
       project.id,
       goal,
       JSON.stringify(input.outcomes ?? []),
       input.provider,
+      options,
       input.policyVersion,
       input.startCommit ?? null,
       JSON.stringify(budget),
@@ -141,4 +160,26 @@ export function listMissions(db: DirectorDb, limit = 200): Mission[] {
   return db
     .all('SELECT * FROM missions ORDER BY created_at DESC, id LIMIT ?', limit)
     .map(missionFrom)
+}
+
+/** Finds a mission by its ID or by a prefix of at least 4 characters that only it has. */
+export function resolveMission(db: DirectorDb, ref: string): Mission {
+  const exact = db.get('SELECT * FROM missions WHERE id = ?', ref)
+  if (exact) {
+    return missionFrom(exact)
+  }
+  if (ref.length >= 4) {
+    const rows = db.all(
+      'SELECT * FROM missions WHERE substr(id, 1, ?) = ? LIMIT 2',
+      ref.length,
+      ref
+    )
+    if (rows.length === 1 && rows[0]) {
+      return missionFrom(rows[0])
+    }
+    if (rows.length > 1) {
+      throw invalid(`More than one mission starts with ${ref}. Use more of the ID.`)
+    }
+  }
+  throw notFound(`No mission ${ref}. Run director list to see missions.`)
 }

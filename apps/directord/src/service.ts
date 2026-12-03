@@ -1,0 +1,168 @@
+import { chmod, rm } from 'node:fs/promises'
+import { connect, createServer, type Server, type Socket } from 'node:net'
+import { join } from 'node:path'
+import { DirectorDb, DirectorEngine, systemClock, type Clock } from '@director/core'
+import { ensureProfile } from '@director/profile'
+import { newToken, removeServiceFile, serviceEndpoint, writeServiceFile } from '@director/protocol'
+import { ScriptedProvider, type Provider } from '@director/providers'
+import { Followers } from './followers.js'
+import { createHandlers } from './handlers.js'
+import { MissionRunner } from './runner.js'
+import { serveConnection } from './server.js'
+import { verifierFor } from './verifier.js'
+import { VERSION } from './version.js'
+
+export type ServiceOptions = {
+  profileDir: string
+  /** Given only by the desktop, over this process's stdin. */
+  personSecret?: string | null
+  providers?: Provider[]
+  sweepMs?: number
+  clock?: Clock
+  log?: (line: string) => void
+}
+
+export type RunningService = {
+  endpoint: string
+  token: string
+  runner: MissionRunner
+  engine: DirectorEngine
+  stop: () => Promise<void>
+  /** Resolves once the service has stopped, however it was asked to. */
+  stopped: Promise<void>
+}
+
+export class ServiceAlreadyRunning extends Error {
+  constructor(endpoint: string) {
+    super(`A Director service is already running for this profile at ${endpoint}.`)
+    this.name = 'ServiceAlreadyRunning'
+  }
+}
+
+function listen(server: Server, endpoint: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(endpoint, () => {
+      server.off('error', reject)
+      resolve()
+    })
+  })
+}
+
+function reachable(endpoint: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = connect(endpoint)
+    const done = (value: boolean) => {
+      socket.destroy()
+      resolve(value)
+    }
+    socket.setTimeout(1_000, () => done(false))
+    socket.once('connect', () => done(true))
+    socket.once('error', () => done(false))
+  })
+}
+
+/** Binding the address is the lock: only one service per profile gets it. */
+async function bind(server: Server, endpoint: string): Promise<void> {
+  try {
+    await listen(server, endpoint)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') {
+      throw error
+    }
+    if (process.platform === 'win32' || (await reachable(endpoint))) {
+      throw new ServiceAlreadyRunning(endpoint)
+    }
+    // A socket file left by a service that died; nothing answers on it.
+    await rm(endpoint, { force: true })
+    await listen(server, endpoint)
+  }
+  if (process.platform !== 'win32') {
+    await chmod(endpoint, 0o600)
+  }
+}
+
+export async function startService(options: ServiceOptions): Promise<RunningService> {
+  const log = options.log ?? (() => {})
+  await ensureProfile(options.profileDir)
+  const endpoint = serviceEndpoint(options.profileDir)
+  const sockets = new Set<Socket>()
+  const server = createServer()
+  await bind(server, endpoint)
+
+  const db = new DirectorDb(join(options.profileDir, 'director.db'), options.clock ?? systemClock)
+  const engine = new DirectorEngine(db)
+  const providers = new Map(
+    (options.providers ?? [new ScriptedProvider()]).map((provider) => [provider.name, provider])
+  )
+  const followers = new Followers(engine)
+  const runner = new MissionRunner({
+    engine,
+    providers,
+    verifierFor,
+    changed: (missionId) => followers.changed(missionId),
+    log,
+    sweepMs: options.sweepMs
+  })
+  const token = newToken()
+  const startedAt = new Date().toISOString()
+  const state = { terminalApprovals: false }
+
+  let resolveStopped: (() => void) | undefined
+  const stopped = new Promise<void>((resolve) => {
+    resolveStopped = resolve
+  })
+  let stopping: Promise<void> | null = null
+  const stop = () => {
+    stopping ??= (async () => {
+      log('stopping')
+      await runner.close()
+      followers.endAll('the service stopped')
+      const closed = new Promise<void>((resolve) => server.close(() => resolve()))
+      for (const socket of sockets) {
+        socket.end()
+        socket.destroy()
+      }
+      await closed
+      await Promise.all([...providers.values()].map((provider) => provider.close()))
+      db.close()
+      await removeServiceFile(options.profileDir, token)
+      resolveStopped?.()
+    })()
+    return stopping
+  }
+
+  const handlers = createHandlers({
+    engine,
+    runner,
+    followers,
+    providers,
+    state,
+    info: { version: VERSION, pid: process.pid, profile: options.profileDir, startedAt },
+    stop: () => void stop()
+  })
+  server.on('connection', (socket) => {
+    sockets.add(socket)
+    socket.on('close', () => sockets.delete(socket))
+    serveConnection(socket, {
+      token,
+      personSecret: options.personSecret ?? null,
+      version: VERSION,
+      handlers,
+      followers,
+      terminalApprovals: () => state.terminalApprovals,
+      log
+    })
+  })
+
+  await writeServiceFile(options.profileDir, {
+    pid: process.pid,
+    endpoint,
+    token,
+    version: VERSION,
+    startedAt
+  })
+  await runner.start()
+  log(`listening on ${endpoint}`)
+  return { endpoint, token, runner, engine, stop, stopped }
+}

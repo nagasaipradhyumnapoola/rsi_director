@@ -6,9 +6,10 @@ inside a budget, and accepts a result only when checks you defined pass on a cop
 touch. It remembers what it learned about each project, and a separate reasoner studies finished
 missions to improve how Director works, under its own small budget.
 
-> **Status:** early. Phases N0 (foundation) and N1 (core engine) are done: the toolchain, the
-> process runner, `director doctor`, and the mission engine with budgets, the dispatch protocol and
-> bound approvals. See [docs/PLAN.md](docs/PLAN.md) for what comes next.
+> **Status:** early. Phases N0 to N2 are done: the toolchain and process runner, the mission
+> engine with budgets, the dispatch protocol and bound approvals, and the `directord` service with
+> the `director` CLI, running missions end to end on the scripted provider. Real agents arrive in
+> N3. See [docs/PLAN.md](docs/PLAN.md) for what comes next.
 
 ## Try it
 
@@ -22,6 +23,32 @@ pnpm director doctor
 
 `doctor` checks Node and its built-in SQLite, git, the profile folder, and which agent CLIs are
 installed. Agent CLIs use their own sign-in; Director never handles their credentials.
+
+Run a mission on the scripted provider, which plays a run from a script and spends nothing:
+
+```
+pnpm director project add path/to/repo --name demo
+pnpm director start demo "Add a health check" --follow
+pnpm director list
+pnpm director status <mission>
+```
+
+The first command starts the background service for your profile; `director service stop` ends
+it. For several tasks, a budget or a script, pass `--plan plan.json`:
+
+```json
+{
+  "tasks": [
+    { "key": "api", "title": "Add the endpoint", "writeScope": ["src/api"] },
+    { "key": "docs", "title": "Document it", "dependsOn": ["api"], "writeScope": ["docs"] }
+  ],
+  "budget": { "maxUsd": 2, "maxTurns": 10 },
+  "providerOptions": { "tasks": { "api": [{ "outcome": "fail" }, { "costUsd": 0.04 }] } }
+}
+```
+
+Each scripted task lists what its attempts do (`outcome`: `complete`, `fail` or `hang`; `verdict`:
+`pass` or `fail`; `costUsd`, `inputTokens`, `outputTokens`); later attempts repeat the last step.
 
 The profile lives in the platform's usual place for per-user app state (`%LOCALAPPDATA%\Director`
 on Windows, `~/Library/Application Support/Director` on macOS, `~/.local/state/director` on

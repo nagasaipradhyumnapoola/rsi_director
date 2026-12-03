@@ -1,0 +1,17 @@
+{
+  "name": "@director/protocol",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Requests, responses and events shared by directord, the director CLI and the desktop app.",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@director/core": "workspace:*"
+  }
+}

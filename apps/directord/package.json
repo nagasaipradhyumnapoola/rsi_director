@@ -1,0 +1,24 @@
+{
+  "name": "@director/directord",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "The Director service: one per profile, owns the database and drives missions.",
+  "license": "MIT",
+  "bin": {
+    "directord": "./dist/main.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./main": "./dist/main.js"
+  },
+  "dependencies": {
+    "@director/core": "workspace:*",
+    "@director/profile": "workspace:*",
+    "@director/protocol": "workspace:*",
+    "@director/providers": "workspace:*"
+  }
+}

@@ -7,6 +7,7 @@ export type DispatchRequest = {
   taskKey: string
   attempt: number
   provider: string
+  providerOptions: Record<string, unknown>
   repoRoot: string
   startCommit: string | null
   goal: string

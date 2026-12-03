@@ -4,6 +4,9 @@
     { "path": "packages/proc" },
     { "path": "packages/core" },
     { "path": "packages/profile" },
+    { "path": "packages/protocol" },
+    { "path": "packages/providers" },
+    { "path": "apps/directord" },
     { "path": "apps/cli" }
   ]
 }

@@ -11,6 +11,23 @@
   it a per-launch secret over the child's stdin, never through a file. Requests on that channel
   come from a person.
 
+## Talking to the service
+
+Clients speak newline-delimited JSON over the service's address: requests with an ID, replies
+matched by ID, and pushed events for missions a client follows. A follow replays a mission's
+events from a sequence number, then streams new ones, each once and in order, until the mission
+settles. Frames are capped at 1 MiB, and a client that stops reading is disconnected.
+
+Every connection starts with a hello carrying the service token. The service writes a fresh token
+to `directord.json` in the profile, readable only by the user, each time it starts; the address
+itself is a socket inside the profile folder, or a named pipe on Windows. A hello that also
+carries the desktop's per-launch secret makes the connection a person channel.
+
+The service drives each mission with one loop at a time: claim a task, send it, record what the
+provider reports, verify candidates, repeat. It asks providers about any send whose outcome it does
+not know, on start and every few seconds after, but never about a send it is making right then, so
+a request is resent only when its provider says it never got it.
+
 ## Who may do what
 
 Some actions need a person: approving or declining, changing a project's evaluator, setting the

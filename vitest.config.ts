@@ -8,7 +8,10 @@ export default defineConfig({
     alias: {
       '@director/proc': src('./packages/proc/src/index.ts'),
       '@director/core': src('./packages/core/src/index.ts'),
-      '@director/profile': src('./packages/profile/src/index.ts')
+      '@director/profile': src('./packages/profile/src/index.ts'),
+      '@director/protocol': src('./packages/protocol/src/index.ts'),
+      '@director/providers': src('./packages/providers/src/index.ts'),
+      '@director/directord': src('./apps/directord/src/index.ts')
     }
   },
   test: {

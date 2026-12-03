@@ -9,7 +9,10 @@
     "director": "./dist/main.js"
   },
   "dependencies": {
+    "@director/core": "workspace:*",
+    "@director/directord": "workspace:*",
     "@director/proc": "workspace:*",
-    "@director/profile": "workspace:*"
+    "@director/profile": "workspace:*",
+    "@director/protocol": "workspace:*"
   }
 }

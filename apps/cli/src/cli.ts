@@ -1,46 +1,114 @@
 import { parseArgs } from 'node:util'
+import { RemoteError } from '@director/protocol'
+import { openClient, type SpawnService } from './connection.js'
+import { UsageError, type Command, type CommandIo, type Values } from './commands/context.js'
+import {
+  approvals,
+  approve,
+  budget,
+  cancel,
+  decline,
+  pause,
+  resume,
+  service
+} from './commands/control.js'
 import { doctor, formatDoctor, machineDeps, type DoctorDeps } from './commands/doctor.js'
+import { list, project, start, status } from './commands/missions.js'
+import { attach, follow } from './commands/watch.js'
+import { EXIT } from './exit.js'
 import { VERSION } from './version.js'
+
+export { EXIT } from './exit.js'
 
 export type Io = {
   out: (text: string) => void
   err: (text: string) => void
   env: NodeJS.ProcessEnv
+  cwd?: string
+  keys?: NodeJS.ReadStream
   /** Stands in for the machine in tests. */
   doctorDeps?: DoctorDeps
+  /** Starts the service when none answers; tests start one in this process instead. */
+  spawnService?: SpawnService
 }
-
-export const EXIT = { ok: 0, problem: 1, usage: 2 } as const
 
 const HELP = `director ${VERSION}
 
-Usage: director <command> [options]
+Usage: director <command> [arguments] [options]
 
-Commands:
-  doctor     Check this machine: Node, git, the profile folder and agent CLIs
-  version    Print the version
-  help       Show this help
+Projects and missions:
+  project add <folder> [--name <name>]   Register a repository
+  project list                           List projects
+  start <project> "<goal>"               Start a mission (--plan <file>, --provider <name>,
+                                         --max-usd, --max-turns, --max-minutes, --workers,
+                                         --retries, --follow)
+  list [--limit <n>]                     List missions, newest first
+  status <mission>                       Show a mission's tasks, budget and approvals
+  follow <mission>                       Print a mission's events until it settles
+  attach <mission>                       Follow, with keys to pause, resume or cancel
+
+Control:
+  pause <mission> [--reason <text>]      Start nothing new; running work finishes
+  resume <mission>
+  cancel <mission> [--reason <text>]     Stop the mission and its runs
+  budget <mission> --max-usd <n> ...     Change limits; raising one needs a person
+  approvals <mission>                    List a mission's approvals
+  approve <approval> / decline <approval>   Needs a person (see the desktop app)
+
+Service and machine:
+  service status | stop                  The background service for this profile
+  doctor                                 Check Node, git, the profile folder and agent CLIs
+  version / help
 
 Options:
   --json     Print machine-readable JSON
-  -h, --help Show help`
+  -h, --help Show help
+
+A mission ID can be shortened to any unique prefix of 4 or more characters.`
+
+const COMMANDS: Record<string, Command> = {
+  project,
+  start,
+  list,
+  status,
+  follow,
+  attach,
+  pause,
+  resume,
+  cancel,
+  budget,
+  approvals,
+  approve,
+  decline,
+  service
+}
+
+const OPTIONS = {
+  json: { type: 'boolean', default: false },
+  help: { type: 'boolean', short: 'h', default: false },
+  version: { type: 'boolean', default: false },
+  follow: { type: 'boolean', default: false },
+  name: { type: 'string' },
+  plan: { type: 'string' },
+  provider: { type: 'string' },
+  reason: { type: 'string' },
+  limit: { type: 'string' },
+  'max-usd': { type: 'string' },
+  'max-turns': { type: 'string' },
+  'max-minutes': { type: 'string' },
+  workers: { type: 'string' },
+  retries: { type: 'string' }
+} as const
+
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 /** Runs one invocation and returns its exit code. Never calls process.exit. */
 export async function runCli(argv: readonly string[], io: Io): Promise<number> {
   let parsed
   try {
-    parsed = parseArgs({
-      args: [...argv],
-      allowPositionals: true,
-      strict: true,
-      options: {
-        json: { type: 'boolean', default: false },
-        help: { type: 'boolean', short: 'h', default: false },
-        version: { type: 'boolean', default: false }
-      }
-    })
+    parsed = parseArgs({ args: [...argv], allowPositionals: true, strict: true, options: OPTIONS })
   } catch (error) {
-    io.err(`${error instanceof Error ? error.message : String(error)}\nRun director help.`)
+    io.err(`${message(error)}\nRun director help.`)
     return EXIT.usage
   }
   const { values, positionals } = parsed
@@ -54,22 +122,56 @@ export async function runCli(argv: readonly string[], io: Io): Promise<number> {
     io.out(HELP)
     return EXIT.ok
   }
-  if (rest.length > 0) {
-    io.err(`director ${command} takes no arguments; got ${rest.join(' ')}.`)
+  if (command === 'doctor') {
+    if (rest.length > 0) {
+      io.err(`director doctor takes no arguments; got ${rest.join(' ')}.`)
+      return EXIT.usage
+    }
+    const report = await doctor(io.doctorDeps ?? machineDeps(io.env))
+    io.out(
+      values.json ? JSON.stringify(report, null, 2) : `director ${VERSION}\n${formatDoctor(report)}`
+    )
+    return report.ok ? EXIT.ok : EXIT.problem
+  }
+  const run = COMMANDS[command]
+  if (!run) {
+    io.err(`Unknown command: ${command}. Run director help.`)
     return EXIT.usage
   }
-  switch (command) {
-    case 'doctor': {
-      const report = await doctor(io.doctorDeps ?? machineDeps(io.env))
-      io.out(
-        values.json
-          ? JSON.stringify(report, null, 2)
-          : `director ${VERSION}\n${formatDoctor(report)}`
-      )
-      return report.ok ? EXIT.ok : EXIT.problem
-    }
-    default:
-      io.err(`Unknown command: ${command}. Run director help.`)
+
+  const commandIo: CommandIo = {
+    out: io.out,
+    err: io.err,
+    cwd: io.cwd ?? process.cwd(),
+    json: values.json,
+    ...(io.keys ? { keys: io.keys } : {})
+  }
+  // Stopping or asking after the service should not start one.
+  const startService = !(command === 'service' && rest[0] !== undefined)
+  let client
+  try {
+    client = await openClient(io.env, io.spawnService, startService)
+  } catch (error) {
+    io.err(message(error))
+    return EXIT.problem
+  }
+  if (!client) {
+    io.err('No Director service is running for this profile.')
+    return EXIT.problem
+  }
+  try {
+    return await run(client, rest, values as Values, commandIo)
+  } catch (error) {
+    if (error instanceof UsageError) {
+      io.err(`${error.message}\nRun director help.`)
       return EXIT.usage
+    }
+    if (error instanceof RemoteError) {
+      io.err(error.message)
+      return EXIT.problem
+    }
+    throw error
+  } finally {
+    client.close()
   }
 }

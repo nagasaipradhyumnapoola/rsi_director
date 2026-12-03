@@ -78,6 +78,7 @@ export function claimNext(db: DirectorDb, missionId: string, packs: Packs = {}):
       taskKey: task.key,
       attempt: number,
       provider: mission.provider,
+      providerOptions: mission.providerOptions,
       repoRoot: project.repoRoot,
       startCommit: mission.startCommit,
       goal: mission.goal,

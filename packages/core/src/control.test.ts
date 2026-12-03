@@ -99,6 +99,24 @@ describe('missions', () => {
     expect(() => mission(engine, [])).toThrow(/1 to 100 tasks/)
   })
 
+  it('keeps provider options with the mission and hands them to every dispatch', () => {
+    const { engine } = setup()
+    const m = mission(engine, [task('a')], { providerOptions: { model: 'small' } })
+    expect(engine.getMission(m.id).providerOptions).toEqual({ model: 'small' })
+    expect(claimAndSend(engine, m.id).providerOptions).toEqual({ model: 'small' })
+    expect(() => mission(engine, [task('a')], { providerOptions: [] as never })).toThrow(/object/)
+    const huge = { text: 'x'.repeat(70_000) }
+    expect(() => mission(engine, [task('a')], { providerOptions: huge })).toThrow(/64 KiB/)
+  })
+
+  it('finds a mission by a unique prefix of its ID', () => {
+    const { engine } = setup()
+    const m = mission(engine, [task('a')])
+    expect(engine.resolveMission(m.id.slice(0, 8)).id).toBe(m.id)
+    expect(() => engine.resolveMission('msn')).toThrow(/No mission msn/)
+    expect(() => engine.resolveMission('nope-nope')).toThrow(/director list/)
+  })
+
   it('registers a repository once and keeps names unique', () => {
     const { engine } = setup()
     const again = engine.registerProject(engine.findProject('fixture').repoRoot)

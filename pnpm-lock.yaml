@@ -184,16 +184,54 @@ importers:
 
   apps/cli:
     dependencies:
+      '@director/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@director/directord':
+        specifier: workspace:*
+        version: link:../directord
       '@director/proc':
         specifier: workspace:*
         version: link:../../packages/proc
       '@director/profile':
         specifier: workspace:*
         version: link:../../packages/profile
+      '@director/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
+
+  apps/directord:
+    dependencies:
+      '@director/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@director/profile':
+        specifier: workspace:*
+        version: link:../../packages/profile
+      '@director/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
+      '@director/providers':
+        specifier: workspace:*
+        version: link:../../packages/providers
+
+  packages/core: {}
 
   packages/proc: {}
 
   packages/profile: {}
+
+  packages/protocol:
+    dependencies:
+      '@director/core':
+        specifier: workspace:*
+        version: link:../core
+
+  packages/providers:
+    dependencies:
+      '@director/core':
+        specifier: workspace:*
+        version: link:../core
 
 packages:
 

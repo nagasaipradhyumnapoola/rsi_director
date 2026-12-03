@@ -35,6 +35,7 @@ export function missionFrom(row: Row): Mission {
     goal: text(row, 'goal'),
     outcomes: json<string[]>(row, 'outcomes'),
     provider: text(row, 'provider'),
+    providerOptions: json<Record<string, unknown>>(row, 'provider_options'),
     policyVersion: text(row, 'policy_version'),
     state: text(row, 'state') as MissionState,
     stateReason: optText(row, 'state_reason'),

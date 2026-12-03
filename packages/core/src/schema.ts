@@ -93,5 +93,9 @@ export const MIGRATIONS: readonly string[] = [
     decided_at TEXT,
     decided_by TEXT
   );
+  `,
+  // Provider-specific settings for a mission, such as a scripted run's outcomes or a model name.
+  `
+  ALTER TABLE missions ADD COLUMN provider_options TEXT NOT NULL DEFAULT '{}';
   `
 ]

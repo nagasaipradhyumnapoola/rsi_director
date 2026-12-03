@@ -44,7 +44,7 @@ import {
   unsentDispatches
 } from './dispatch.js'
 import { countEvents, listEvents } from './events.js'
-import { createMission, listMissions, type NewMission } from './missions.js'
+import { createMission, listMissions, resolveMission, type NewMission } from './missions.js'
 import {
   beginTaskVerification,
   recordManualVerdict,
@@ -77,6 +77,10 @@ export class DirectorEngine {
   }
   listMissions(limit?: number): Mission[] {
     return listMissions(this.db, limit)
+  }
+  /** An ID or a unique prefix of one. */
+  resolveMission(ref: string): Mission {
+    return resolveMission(this.db, ref)
   }
   getMission(id: string): Mission {
     return getMission(this.db, id)

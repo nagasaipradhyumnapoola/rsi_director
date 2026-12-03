@@ -26,6 +26,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - run: pnpm smoke
       - run: pnpm director doctor
         env:
           DIRECTOR_HOME: ${{ runner.temp }}/director-profile

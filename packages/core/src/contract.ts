@@ -86,6 +86,8 @@ export type Mission = {
   goal: string
   outcomes: string[]
   provider: string
+  /** Settings only the mission's provider reads, such as a model name. */
+  providerOptions: Record<string, unknown>
   policyVersion: string
   state: MissionState
   stateReason: string | null
