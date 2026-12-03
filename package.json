@@ -1,0 +1,28 @@
+{
+  "name": "director-harness",
+  "private": true,
+  "type": "module",
+  "description": "Director: a harness for coding agents with missions, budgets, verification, memory and a self-improvement loop.",
+  "license": "MIT",
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "lint": "oxlint --deny-warnings",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build",
+    "director": "node apps/cli/dist/main.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "oxlint": "^1.96.0",
+    "prettier": "~3.10.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

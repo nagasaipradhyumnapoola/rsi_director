@@ -1,0 +1,14 @@
+{
+  "name": "@director/profile",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Where a Director profile lives on disk.",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  }
+}

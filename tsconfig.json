@@ -1,0 +1,8 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/proc" },
+    { "path": "packages/profile" },
+    { "path": "apps/cli" }
+  ]
+}

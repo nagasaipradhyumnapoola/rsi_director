@@ -1,0 +1,15 @@
+{
+  "name": "@director/cli",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "The director command.",
+  "license": "MIT",
+  "bin": {
+    "director": "./dist/main.js"
+  },
+  "dependencies": {
+    "@director/proc": "workspace:*",
+    "@director/profile": "workspace:*"
+  }
+}
