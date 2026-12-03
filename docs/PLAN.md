@@ -5,7 +5,7 @@ Each phase ends green on `pnpm check` and in CI, and is pushed as its own commit
 | Phase | Scope                                                                                                                                                   | State |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
 | N0    | Workspace, toolchain, CI, `proc` and `profile`, `director doctor`                                                                                       | done  |
-| N1    | `core`: database, state machines, events, budgets and usage ledger, bound approvals, dispatch protocol                                                  |       |
+| N1    | `core`: database, state machines, events, budgets and usage ledger, bound approvals, dispatch protocol                                                  | done  |
 | N2    | `directord` and `protocol`; CLI: project, start, list, status, follow, attach, pause, resume, cancel, approve, decline; scripted provider end to end    |       |
 | N3    | `git` worktrees; Claude Code, Codex and OpenCode providers                                                                                              |       |
 | N4    | `verify`: protected evaluator, `verify`, evidence export with redaction and a checksum manifest                                                         |       |

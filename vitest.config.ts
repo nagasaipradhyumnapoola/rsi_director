@@ -7,6 +7,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@director/proc': src('./packages/proc/src/index.ts'),
+      '@director/core': src('./packages/core/src/index.ts'),
       '@director/profile': src('./packages/profile/src/index.ts')
     }
   },

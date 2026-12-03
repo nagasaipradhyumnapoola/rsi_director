@@ -14,7 +14,8 @@
 ## Who may do what
 
 Some actions need a person: approving or declining, changing a project's evaluator, setting the
-reasoner's route or key, and promoting or rolling back a workflow policy. `directord` accepts them
+reasoner's route or key, raising a mission's budget, changing project memory (adding, pinning,
+forgetting or compacting entries), and promoting or rolling back a workflow policy. `directord` accepts them
 only on the desktop channel, or from the CLI after a person turns on terminal approvals in the
 desktop. That switch lives in the service's memory and resets when it restarts, so nothing on disk
 can turn it on.

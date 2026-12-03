@@ -1,0 +1,182 @@
+import type {
+  Approval,
+  ApprovalAction,
+  BudgetLimits,
+  BudgetStatus,
+  Mission,
+  MissionDetail,
+  MissionEvent,
+  Project,
+  Task,
+  Verdict
+} from './contract.js'
+import type { DirectorDb } from './db.js'
+import type {
+  ClaimResult,
+  DispatchReceipt,
+  ProviderEvent,
+  QueryResult,
+  ReconcileAction,
+  SendTicket
+} from './dispatch-contract.js'
+import {
+  consumeApproval,
+  decideApproval,
+  getApproval,
+  listApprovals,
+  requestApproval
+} from './approvals.js'
+import { budgetStatus } from './budget.js'
+import {
+  cancelMission,
+  pauseMission,
+  resumeMission,
+  updateBudget,
+  type CancelResult
+} from './control.js'
+import {
+  beginSend,
+  claimNext,
+  dispatchesToReconcile,
+  ingestEvent,
+  reconcile,
+  recordReceipt,
+  unsentDispatches
+} from './dispatch.js'
+import { countEvents, listEvents } from './events.js'
+import { createMission, listMissions, type NewMission } from './missions.js'
+import {
+  beginTaskVerification,
+  recordManualVerdict,
+  recordMissionVerdict,
+  recordTaskVerdict
+} from './progress.js'
+import { findProject, listProjects, registerProject } from './projects.js'
+import { getMission, listAttempts, listTasks } from './records.js'
+import type { Attempt } from './contract.js'
+
+/**
+ * The one way to read and change Director's state. Every change is a single transaction, and
+ * nothing here waits on a network or a process: the service drives providers around it.
+ */
+export class DirectorEngine {
+  constructor(readonly db: DirectorDb) {}
+
+  registerProject(repoRoot: string, name?: string): Project {
+    return this.db.tx(() => registerProject(this.db, repoRoot, name))
+  }
+  listProjects(): Project[] {
+    return listProjects(this.db)
+  }
+  findProject(ref: string): Project {
+    return findProject(this.db, ref)
+  }
+
+  createMission(input: NewMission): Mission {
+    return createMission(this.db, input)
+  }
+  listMissions(limit?: number): Mission[] {
+    return listMissions(this.db, limit)
+  }
+  getMission(id: string): Mission {
+    return getMission(this.db, id)
+  }
+  listTasks(missionId: string): Task[] {
+    return listTasks(this.db, missionId)
+  }
+  missionDetail(id: string): MissionDetail {
+    return {
+      mission: getMission(this.db, id),
+      tasks: listTasks(this.db, id),
+      attempts: listAttempts(this.db, id),
+      budget: budgetStatus(this.db, id),
+      approvals: listApprovals(this.db, id)
+    }
+  }
+  budgetStatus(missionId: string): BudgetStatus {
+    return budgetStatus(this.db, missionId)
+  }
+  events(missionId: string, after = 0, limit = 500): MissionEvent[] {
+    getMission(this.db, missionId)
+    return listEvents(this.db, missionId, after, limit)
+  }
+  countEvents(missionId: string, type: string): number {
+    return countEvents(this.db, missionId, type)
+  }
+
+  claimNext(missionId: string, packs?: Record<string, { id: string; text: string }>): ClaimResult {
+    return claimNext(this.db, missionId, packs)
+  }
+  beginSend(operationId: string, verifiedNotFound = false): SendTicket {
+    return beginSend(this.db, operationId, verifiedNotFound)
+  }
+  recordReceipt(operationId: string, receipt: DispatchReceipt): void {
+    recordReceipt(this.db, operationId, receipt)
+  }
+  ingestEvent(event: ProviderEvent): boolean {
+    return ingestEvent(this.db, event)
+  }
+  reconcile(operationId: string, result: QueryResult): ReconcileAction {
+    return reconcile(this.db, operationId, result)
+  }
+  dispatchesToReconcile(): Attempt[] {
+    return dispatchesToReconcile(this.db)
+  }
+  unsentDispatches(missionId: string): Attempt[] {
+    return unsentDispatches(this.db, missionId)
+  }
+
+  beginTaskVerification(taskId: string): Task {
+    return beginTaskVerification(this.db, taskId)
+  }
+  recordTaskVerdict(taskId: string, verdict: Verdict): Task {
+    return recordTaskVerdict(this.db, taskId, verdict)
+  }
+  recordMissionVerdict(missionId: string, verdict: Verdict): void {
+    recordMissionVerdict(this.db, missionId, verdict)
+  }
+  recordManualVerdict(missionId: string, verdict: Verdict): void {
+    recordManualVerdict(this.db, missionId, verdict)
+  }
+
+  pause(missionId: string, reason: string | null = null): Mission {
+    return pauseMission(this.db, missionId, reason)
+  }
+  resume(missionId: string): Mission {
+    return resumeMission(this.db, missionId)
+  }
+  cancel(missionId: string, reason: string | null = null): CancelResult {
+    return cancelMission(this.db, missionId, reason)
+  }
+  /** `allowWiden` is true only when a person asked; the check runs inside the write. */
+  updateBudget(missionId: string, patch: Partial<BudgetLimits>, allowWiden: boolean): Mission {
+    return updateBudget(this.db, missionId, patch, allowWiden)
+  }
+
+  requestApproval(
+    missionId: string,
+    action: ApprovalAction,
+    subject: Record<string, string>,
+    ttlMs?: number
+  ): Approval {
+    return requestApproval(this.db, missionId, action, subject, ttlMs)
+  }
+  getApproval(id: string): Approval {
+    return getApproval(this.db, id)
+  }
+  decideApproval(
+    id: string,
+    decision: 'grant' | 'decline',
+    shownHash: string,
+    by: string
+  ): Approval {
+    return decideApproval(this.db, id, decision, shownHash, by)
+  }
+  consumeApproval(
+    missionId: string,
+    action: ApprovalAction,
+    subject: Record<string, string>
+  ): Approval {
+    return consumeApproval(this.db, missionId, action, subject)
+  }
+}

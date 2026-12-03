@@ -6,8 +6,9 @@ inside a budget, and accepts a result only when checks you defined pass on a cop
 touch. It remembers what it learned about each project, and a separate reasoner studies finished
 missions to improve how Director works, under its own small budget.
 
-> **Status:** early. Phase N0 (foundation) is done: the toolchain, the process runner and
-> `director doctor`. See [docs/PLAN.md](docs/PLAN.md) for what comes next.
+> **Status:** early. Phases N0 (foundation) and N1 (core engine) are done: the toolchain, the
+> process runner, `director doctor`, and the mission engine with budgets, the dispatch protocol and
+> bound approvals. See [docs/PLAN.md](docs/PLAN.md) for what comes next.
 
 ## Try it
 

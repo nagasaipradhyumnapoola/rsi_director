@@ -1,0 +1,97 @@
+/**
+ * Schema migrations, applied in order. A released migration never changes; add a new one.
+ * JSON columns hold values the engine wrote and validated itself.
+ */
+export const MIGRATIONS: readonly string[] = [
+  `
+  CREATE TABLE projects (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    repo_root TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE missions (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES projects(id),
+    goal TEXT NOT NULL,
+    outcomes TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    policy_version TEXT NOT NULL,
+    state TEXT NOT NULL,
+    state_reason TEXT,
+    start_commit TEXT,
+    budget TEXT NOT NULL,
+    revision INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    started_at TEXT,
+    ended_at TEXT
+  );
+  CREATE INDEX missions_by_state ON missions(state);
+
+  CREATE TABLE tasks (
+    id TEXT PRIMARY KEY,
+    mission_id TEXT NOT NULL REFERENCES missions(id),
+    key TEXT NOT NULL,
+    title TEXT NOT NULL,
+    spec TEXT NOT NULL,
+    depends_on TEXT NOT NULL,
+    write_scope TEXT NOT NULL,
+    state TEXT NOT NULL,
+    state_reason TEXT,
+    handoff TEXT,
+    position INTEGER NOT NULL,
+    UNIQUE (mission_id, key)
+  );
+
+  CREATE TABLE attempts (
+    id TEXT PRIMARY KEY,
+    mission_id TEXT NOT NULL REFERENCES missions(id),
+    task_id TEXT NOT NULL REFERENCES tasks(id),
+    number INTEGER NOT NULL,
+    operation_id TEXT NOT NULL UNIQUE,
+    provider TEXT NOT NULL,
+    request TEXT NOT NULL,
+    state TEXT NOT NULL,
+    send_count INTEGER NOT NULL DEFAULT 0,
+    receipt TEXT,
+    held INTEGER NOT NULL,
+    reserved_usd REAL NOT NULL,
+    reported_usd REAL,
+    charged_usd REAL,
+    charged_turn INTEGER NOT NULL DEFAULT 0,
+    input_tokens INTEGER NOT NULL DEFAULT 0,
+    output_tokens INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    ended_at TEXT,
+    end_reason TEXT,
+    UNIQUE (task_id, number)
+  );
+  CREATE INDEX attempts_by_mission ON attempts(mission_id, held);
+
+  CREATE TABLE events (
+    mission_id TEXT NOT NULL REFERENCES missions(id),
+    seq INTEGER NOT NULL,
+    type TEXT NOT NULL,
+    source TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    at TEXT NOT NULL,
+    dedupe_key TEXT UNIQUE,
+    PRIMARY KEY (mission_id, seq)
+  );
+
+  CREATE TABLE approvals (
+    id TEXT PRIMARY KEY,
+    mission_id TEXT NOT NULL REFERENCES missions(id),
+    action TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    subject_hash TEXT NOT NULL,
+    state TEXT NOT NULL,
+    requested_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    decided_at TEXT,
+    decided_by TEXT
+  );
+  `
+]

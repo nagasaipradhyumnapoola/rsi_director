@@ -1,0 +1,14 @@
+{
+  "name": "@director/core",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Director's engine: missions, tasks, attempts, events, budgets, approvals and the dispatch protocol.",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  }
+}
