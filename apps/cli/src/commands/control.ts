@@ -40,7 +40,7 @@ export const budget: Command = async (client, args, values, io) => {
   const mission = await client.call('budget.update', {
     mission: need(args, 0, 'a mission ID'),
     patch,
-    ...codeOf(values)
+    ...(await codeOf(values, io))
   })
   const limits = mission.budget
   print(
@@ -72,7 +72,7 @@ const decide =
       id: approval.id,
       decision,
       shownHash: subjectHash(approval.action, approval.subject),
-      ...codeOf(values)
+      ...(await codeOf(values, io))
     })
     print(io, decided, () => `Approval ${decided.id} is ${decided.state}.`)
     return EXIT.ok

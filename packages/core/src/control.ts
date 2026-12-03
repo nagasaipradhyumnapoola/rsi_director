@@ -12,7 +12,7 @@ import { isMissionTerminal, isTaskTerminal } from './transitions.js'
 export function personRequired(action: string): DirectorError {
   return new DirectorError(
     'approval_required',
-    `Only a person can ${action}. Do it from the Director desktop app, or turn on terminal approvals there and pass the code it shows with --code.`
+    `Only a person can ${action}. Do it from the Director desktop app, or turn on terminal approvals there and give the code it shows when --code asks for it.`
   )
 }
 

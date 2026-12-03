@@ -84,9 +84,10 @@ export function createHandlers(ctx: HandlerContext): Handlers {
   }
 
   return {
-    'service.status': () => ({
+    'service.status': (_params, session) => ({
       ...ctx.info,
       terminalApprovals: ctx.state.on,
+      ...(session.channel === 'person' && ctx.state.code ? { terminalCode: ctx.state.code } : {}),
       providers: [...ctx.providers.keys()],
       activeMissions: engine
         .listMissions(10_000)

@@ -39,7 +39,9 @@ Some actions need a person: approving or declining, changing a project's evaluat
 reasoner's route or key, raising a mission's budget, changing project memory (adding, pinning,
 forgetting or compacting entries), and promoting or rolling back a workflow policy. `directord` accepts them
 only on the desktop channel, or from the CLI after a person turns on terminal approvals in the
-desktop and passes the eight-character code the desktop shows with `--code`. Five wrong codes turn
+desktop and types the eight-character code the desktop shows when `--code` asks for it. The code is
+read from a hidden prompt or piped input, never from the command line, where other processes could
+read it, and each code works once: a match replaces it with a new one only the desktop sees. Five wrong codes turn
 terminal approvals off again. The switch and its code live in the service's memory and reset when it
 restarts, so nothing on disk can turn them on. Starting a mission with a budget above the defaults
 counts as raising it.

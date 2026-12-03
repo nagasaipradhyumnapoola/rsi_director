@@ -52,6 +52,15 @@ describe('endpoint', () => {
       /^\/run\/user\/1000\/director-[0-9a-f]{20}\.sock$/
     )
     expect(() => serviceEndpoint(long, 'linux', {})).toThrow(/Set DIRECTOR_HOME/)
+    expect(() => serviceEndpoint(long, 'linux', { XDG_RUNTIME_DIR: '/tmp/x' })).toThrow(
+      /Set DIRECTOR_HOME/
+    )
+    expect(() => serviceEndpoint(long, 'darwin', { TMPDIR: '/private/tmp' })).toThrow(
+      /Set DIRECTOR_HOME/
+    )
+    expect(serviceEndpoint(long, 'darwin', { TMPDIR: '/var/folders/ab/cd/T/' })).toMatch(
+      /^\/var\/folders\/ab\/cd\/T\/director-[0-9a-f]{20}\.sock$/
+    )
   })
 
   it('gives Windows clients a fresh unguessable pipe each launch', () => {

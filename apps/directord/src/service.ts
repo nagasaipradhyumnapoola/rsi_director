@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { DirectorDb, DirectorEngine, systemClock, type Clock } from '@director/core'
 import { ensureProfile } from '@director/profile'
 import {
+  assertPrivateFolder,
   clientEndpoint,
   newToken,
   removeServiceFile,
@@ -92,11 +93,12 @@ async function bind(server: Server, endpoint: string): Promise<void> {
 export async function startService(options: ServiceOptions): Promise<RunningService> {
   const log = options.log ?? (() => {})
   await ensureProfile(options.profileDir)
+  const lock = serviceEndpoint(options.profileDir)
   if (process.platform !== 'win32') {
     // The socket and the token file live here; a folder made earlier may be looser than that.
     await chmod(options.profileDir, 0o700)
+    await assertPrivateFolder(lock)
   }
-  const lock = serviceEndpoint(options.profileDir)
   const endpoint = clientEndpoint(lock)
   const sockets = new Set<Socket>()
   const server = createServer()

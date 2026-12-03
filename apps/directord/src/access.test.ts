@@ -64,6 +64,20 @@ describe('who may do what', () => {
       code: code?.toLowerCase()
     })
     expect(decided.decidedBy).toBe('person:terminal')
+    // A code works once; the next one is shown only to the desktop.
+    await expect(
+      terminal.call('budget.update', { mission: mission.id, patch: { maxUsd: 9 }, code })
+    ).rejects.toThrow(/Only a person/)
+    expect((await terminal.call('service.status', {})).terminalCode).toBeUndefined()
+    const next = (await person.call('service.status', {})).terminalCode
+    expect(next).toMatch(/^[A-Z2-9]{8}$/)
+    expect(next).not.toBe(code)
+    const raised = await terminal.call('budget.update', {
+      mission: mission.id,
+      patch: { maxUsd: 9 },
+      code: next
+    })
+    expect(raised.budget.maxUsd).toBe(9)
   })
 
   it('switches terminal approvals off after repeated wrong codes', async () => {

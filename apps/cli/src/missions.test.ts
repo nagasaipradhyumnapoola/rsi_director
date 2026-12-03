@@ -22,6 +22,7 @@ function workspace() {
     err: (text) => err.push(text),
     env: { DIRECTOR_HOME: join(dir, 'profile') },
     cwd: dir,
+    readCode: async () => 'NOTACODE',
     spawnService: async (profileDir) => {
       spawned += 1
       service = await startService({ profileDir, sweepMs: 50 })
@@ -83,6 +84,8 @@ describe('director missions', () => {
     const approve = await run('approve', approval?.id ?? '')
     expect(approve.code).toBe(EXIT.problem)
     expect(approve.err).toMatch(/Only a person can decide an approval/)
+    const guessed = await run('approve', approval?.id ?? '', '--code')
+    expect(guessed.err).toMatch(/Only a person can decide an approval/)
     expect((await run('approvals', started.id)).out).toMatch(/pending\s+push commit=c0ffee1/)
     const big = await run('start', 'demo', 'Big', '--max-usd', '500')
     expect(big.err).toMatch(/budget above the defaults/)

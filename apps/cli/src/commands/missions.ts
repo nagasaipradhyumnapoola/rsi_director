@@ -61,7 +61,7 @@ export const start: Command = async (client, args, values, io) => {
     goal,
     ...(typeof values.provider === 'string' ? { provider: values.provider } : {}),
     ...(Object.keys(budget).length > 0 ? { budget } : {}),
-    ...codeOf(values)
+    ...(await codeOf(values, io))
   })
   if (values.follow) {
     if (!io.json) {

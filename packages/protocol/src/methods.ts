@@ -34,6 +34,8 @@ export type ServiceStatus = {
   profile: string
   startedAt: string
   terminalApprovals: boolean
+  /** The code the terminal needs next; only ever sent to the desktop. */
+  terminalCode?: string
   providers: string[]
   activeMissions: number
 }

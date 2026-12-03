@@ -1,9 +1,28 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { tmpdir } from 'node:os'
+import { stat } from 'node:fs/promises'
 import { isAbsolute, posix } from 'node:path'
 
 /** Unix sockets fail to bind past roughly 104 bytes on some systems. */
 const MAX_SOCKET_PATH = 100
+
+/** Folders every user can write to; never a home for the socket. */
+const SHARED_TMP = /^\/(private\/)?(var\/)?tmp(\/|$)/
+
+/**
+ * Refuses a socket folder another user could write to or that someone else owns, so nobody can
+ * put their own socket where clients will look. The service checks before it binds.
+ */
+export async function assertPrivateFolder(socketPath: string): Promise<void> {
+  const folder = posix.dirname(socketPath)
+  const info = await stat(folder)
+  const uid = process.getuid?.()
+  if ((uid !== undefined && info.uid !== uid) || (info.mode & 0o022) !== 0) {
+    throw new Error(
+      `${folder} is not private to this user, so it cannot hold the service socket. ` +
+        'Set DIRECTOR_HOME to a shorter absolute path inside your home folder.'
+    )
+  }
+}
 
 const digest = (profileDir: string, platform: NodeJS.Platform): string =>
   createHash('sha256')
@@ -31,11 +50,9 @@ export function serviceEndpoint(
     return inProfile
   }
   // Only per-user folders: a shared one such as /tmp would let another user take the name first.
-  const runtime = env.XDG_RUNTIME_DIR
-  if (platform === 'darwin') {
-    return posix.join(tmpdir(), `${name}.sock`)
-  }
-  if (runtime && isAbsolute(runtime)) {
+  // macOS gives each user a private TMPDIR under /var/folders; Linux has XDG_RUNTIME_DIR.
+  const runtime = platform === 'darwin' ? env.TMPDIR : env.XDG_RUNTIME_DIR
+  if (runtime && isAbsolute(runtime) && !SHARED_TMP.test(runtime)) {
     return posix.join(runtime, `${name}.sock`)
   }
   throw new Error(

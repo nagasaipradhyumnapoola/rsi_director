@@ -16,6 +16,7 @@ import { doctor, formatDoctor, machineDeps, type DoctorDeps } from './commands/d
 import { list, project, start, status } from './commands/missions.js'
 import { attach, follow } from './commands/watch.js'
 import { EXIT } from './exit.js'
+import { readSecretLine } from './secret-input.js'
 import { VERSION } from './version.js'
 
 export { EXIT } from './exit.js'
@@ -26,6 +27,8 @@ export type Io = {
   env: NodeJS.ProcessEnv
   cwd?: string
   keys?: NodeJS.ReadStream
+  /** Asks for the terminal approval code; defaults to a hidden prompt on stdin. */
+  readCode?: () => Promise<string>
   /** Stands in for the machine in tests. */
   doctorDeps?: DoctorDeps
   /** Starts the service when none answers; tests start one in this process instead. */
@@ -53,8 +56,9 @@ Control:
   cancel <mission> [--reason <text>]     Stop the mission and its runs
   budget <mission> --max-usd <n> ...     Change limits; raising one needs a person
   approvals <mission>                    List a mission's approvals
-  approve <approval> / decline <approval>   Needs a person: the desktop app, or --code <code>
-                                         from it once it allows terminal approvals
+  approve <approval> / decline <approval>   Needs a person: the desktop app, or --code to
+                                         type the code it shows once it allows terminal
+                                         approvals (each code works once)
 
 Service and machine:
   service status | stop                  The background service for this profile
@@ -93,7 +97,7 @@ const OPTIONS = {
   plan: { type: 'string' },
   provider: { type: 'string' },
   reason: { type: 'string' },
-  code: { type: 'string' },
+  code: { type: 'boolean' },
   limit: { type: 'string' },
   'max-usd': { type: 'string' },
   'max-turns': { type: 'string' },
@@ -146,6 +150,7 @@ export async function runCli(argv: readonly string[], io: Io): Promise<number> {
     err: io.err,
     cwd: io.cwd ?? process.cwd(),
     json: values.json,
+    readCode: io.readCode ?? (() => readSecretLine('Code shown in the desktop: ')),
     ...(io.keys ? { keys: io.keys } : {})
   }
   // Stopping or asking after the service should not start one.

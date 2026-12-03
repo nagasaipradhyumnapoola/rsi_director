@@ -9,6 +9,8 @@ export type CommandIo = {
   json: boolean
   /** A keyboard, for attach; absent when input is not a terminal. */
   keys?: NodeJS.ReadStream
+  /** Asks for the desktop's terminal approval code without echoing it. */
+  readCode: () => Promise<string>
 }
 
 export type Command = (
@@ -64,7 +66,17 @@ export function budgetFlags(values: Values): Record<string, number> {
   return patch
 }
 
-/** The desktop's terminal approval code, for person-only actions from the terminal. */
-export function codeOf(values: Values): { code?: string } {
-  return typeof values.code === 'string' ? { code: values.code } : {}
+/**
+ * The desktop's terminal approval code, for person-only actions from the terminal. `--code` only
+ * says to ask for it: the code itself is typed or piped in, never passed as an argument.
+ */
+export async function codeOf(values: Values, io: CommandIo): Promise<{ code?: string }> {
+  if (values.code !== true) {
+    return {}
+  }
+  const code = (await io.readCode()).trim()
+  if (!code) {
+    throw new UsageError('No code was entered.')
+  }
+  return { code }
 }
