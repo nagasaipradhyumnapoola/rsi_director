@@ -13,6 +13,7 @@
       "@director/protocol": ["./packages/protocol/src/index.ts"],
       "@director/providers": ["./packages/providers/src/index.ts"],
       "@director/verify": ["./packages/verify/src/index.ts"],
+      "@director/memory": ["./packages/memory/src/index.ts"],
       "@director/directord": ["./apps/directord/src/index.ts"]
     }
   },

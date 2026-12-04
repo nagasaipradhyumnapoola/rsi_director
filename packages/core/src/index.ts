@@ -12,5 +12,6 @@ export {
   type Evaluator,
   type EvaluatorConfig
 } from './evaluators.js'
+export { MEMORY_KINDS, type MemoryEntry, type MemoryKind, type MemoryState } from './memory.js'
 export { DirectorError, ERROR_CODES, type ErrorCode } from './errors.js'
 export { validateBudget, validateTasks, type NewMission } from './missions.js'

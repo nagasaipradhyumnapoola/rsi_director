@@ -6,10 +6,10 @@ inside a budget, and accepts a result only when checks you defined pass on a cop
 touch. It remembers what it learned about each project, and a separate reasoner studies finished
 missions to improve how Director works, under its own small budget.
 
-> **Status:** early. Phases N0 to N4 are done: the toolchain and process runner, the mission
+> **Status:** early. Phases N0 to N5 are done: the toolchain and process runner, the mission
 > engine with budgets, the dispatch protocol and bound approvals, the `directord` service with the
 > `director` CLI, real agents (Claude Code, Codex, OpenCode) working in git worktrees, and the
-> protected evaluator with redacted evidence export. See [docs/PLAN.md](docs/PLAN.md) for what
+> protected evaluator with redacted evidence export, and project memory. See [docs/PLAN.md](docs/PLAN.md) for what
 > comes next.
 
 ## Try it
@@ -111,6 +111,22 @@ other task built on are merged and checked again as the mission's result.
 writes `mission.json`, `events.jsonl` and `evaluator.json` into a new folder with `manifest.json`
 and `SHA256SUMS`. Secret-shaped strings, credential fields and the evaluator's sensitive fields are
 redacted first, and an export never writes into a folder that already exists.
+
+### Project memory
+
+Each project keeps short notes, each a `fact`, `convention`, `pitfall` or `outcome`. Every task
+starts with a context pack of them, at most 4000 characters: pinned entries first, then the ones
+that share the most words with the task or name a path it may change.
+
+```
+pnpm director memory add demo convention "Run pnpm check before committing" --code
+pnpm director memory demo
+```
+
+When a mission settles, Director proposes what it learned: each task's summary and what it left
+open, or why the mission failed, with secrets redacted. Proposals come from agents' own words, so
+they reach no prompt until a person accepts them (`memory accept <entry>`). Adding, accepting,
+pinning, forgetting and compacting entries all need a person.
 
 The profile lives in the platform's usual place for per-user app state (`%LOCALAPPDATA%\Director`
 on Windows, `~/Library/Application Support/Director` on macOS, `~/.local/state/director` on

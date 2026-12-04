@@ -6,6 +6,10 @@ export type RunnerDeps = {
   engine: DirectorEngine
   providers: ReadonlyMap<string, Provider>
   verifierFor: (mission: Mission) => Verifier | null
+  /** The memory each of a mission's tasks starts with, keyed by task. */
+  packsFor?: (missionId: string) => Record<string, { id: string; text: string }>
+  /** Called once a mission's verdict is recorded, whichever way it went. */
+  settled?: (missionId: string) => void
   /** Called after anything about a mission changed, so followers see it. */
   changed: (missionId: string) => void
   log: (line: string) => void
@@ -112,12 +116,12 @@ export class MissionRunner {
         // oxlint-disable-next-line no-await-in-loop -- one send at a time keeps claims in order
         await this.send(missionId, attempt.operationId, false)
       }
-      let claim = engine.claimNext(missionId)
+      let claim = engine.claimNext(missionId, this.deps.packsFor?.(missionId))
       while (claim.kind === 'claimed' && !this.closed) {
         this.deps.changed(missionId)
         // oxlint-disable-next-line no-await-in-loop -- one send at a time keeps claims in order
         await this.send(missionId, claim.request.operationId, false)
-        claim = engine.claimNext(missionId)
+        claim = engine.claimNext(missionId, this.deps.packsFor?.(missionId))
       }
       this.deps.changed(missionId)
       // oxlint-disable-next-line no-await-in-loop -- verdicts can make more tasks ready; claim again
@@ -200,6 +204,11 @@ export class MissionRunner {
         .catch((error: unknown) => brokenVerdict(errorText(error)))
       engine.recordMissionVerdict(missionId, verdict)
       recorded = true
+      try {
+        this.deps.settled?.(missionId)
+      } catch (error) {
+        this.deps.log(`after mission ${missionId}: ${errorText(error)}`)
+      }
     }
     if (recorded) {
       this.deps.changed(missionId)

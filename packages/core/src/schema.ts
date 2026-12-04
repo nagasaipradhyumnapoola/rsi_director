@@ -114,5 +114,25 @@ export const MIGRATIONS: readonly string[] = [
     passed INTEGER NOT NULL,
     PRIMARY KEY (mission_id, check_name)
   );
+  `,
+  // Project memory. Proposed entries come from missions and enter no prompt until a person
+  // accepts them; forgotten ones stay for the record.
+  `
+  CREATE TABLE memory_entries (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES projects(id),
+    kind TEXT NOT NULL,
+    text TEXT NOT NULL,
+    state TEXT NOT NULL,
+    pinned INTEGER NOT NULL DEFAULT 0,
+    source TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    created_by TEXT NOT NULL,
+    decided_at TEXT,
+    decided_by TEXT,
+    replaced_by TEXT
+  );
+
+  CREATE INDEX memory_by_project ON memory_entries(project_id, state);
   `
 ]

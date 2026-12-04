@@ -1,0 +1,18 @@
+{
+  "name": "@director/memory",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Director's project memory: context packs for tasks and what finished missions suggest.",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@director/core": "workspace:*",
+    "@director/verify": "workspace:*"
+  }
+}

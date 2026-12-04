@@ -22,6 +22,7 @@ import {
 } from '@director/providers'
 import { Followers } from './followers.js'
 import { createHandlers } from './handlers.js'
+import { packsFor, proposeFromMission } from './memory-handlers.js'
 import { MissionRunner } from './runner.js'
 import { serveConnection } from './server.js'
 import { terminalApprovalsOff } from './terminal-approvals.js'
@@ -141,6 +142,12 @@ export async function startService(options: ServiceOptions): Promise<RunningServ
     engine,
     providers,
     verifierFor: verifierFactory({ engine, git, profileDir: options.profileDir }),
+    packsFor: (missionId) => packsFor(engine, missionId),
+    settled: (missionId) => {
+      if (proposeFromMission(engine, missionId).length > 0) {
+        log(`mission ${missionId} suggested project memory for a person to review`)
+      }
+    },
     changed: (missionId) => followers.changed(missionId),
     log,
     sweepMs: options.sweepMs

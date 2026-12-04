@@ -13,6 +13,7 @@ export default defineConfig({
       '@director/protocol': src('./packages/protocol/src/index.ts'),
       '@director/providers': src('./packages/providers/src/index.ts'),
       '@director/verify': src('./packages/verify/src/index.ts'),
+      '@director/memory': src('./packages/memory/src/index.ts'),
       '@director/directord': src('./apps/directord/src/index.ts')
     }
   },

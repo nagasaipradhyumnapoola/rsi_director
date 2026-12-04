@@ -51,6 +51,19 @@ import {
   type Evaluator
 } from './evaluators.js'
 import { countEvents, listEvents } from './events.js'
+import {
+  acceptMemory,
+  addMemory,
+  compactMemory,
+  forgetMemory,
+  getMemory,
+  listMemory,
+  pinMemory,
+  proposeMemory,
+  type MemoryEntry,
+  type MemoryKind,
+  type MemoryState
+} from './memory.js'
 import { createMission, listMissions, resolveMission, type NewMission } from './missions.js'
 import {
   beginTaskVerification,
@@ -127,6 +140,32 @@ export class DirectorEngine {
   }
   recordBaseline(missionId: string, results: Record<string, boolean>): void {
     this.db.tx(() => recordBaseline(this.db, missionId, results))
+  }
+
+  listMemory(projectRef: string, states?: readonly MemoryState[]): MemoryEntry[] {
+    return listMemory(this.db, projectRef, states)
+  }
+  getMemory(id: string): MemoryEntry {
+    return getMemory(this.db, id)
+  }
+  proposeMemory(projectId: string, kind: MemoryKind, text: string, missionId: string) {
+    return this.db.tx(() => proposeMemory(this.db, projectId, kind, text, missionId))
+  }
+  // Every change below is only for a person: the caller checks that before calling.
+  addMemory(projectRef: string, kind: unknown, text: unknown, by: string): MemoryEntry {
+    return this.db.tx(() => addMemory(this.db, projectRef, kind, text, by))
+  }
+  acceptMemory(id: string, by: string): MemoryEntry {
+    return this.db.tx(() => acceptMemory(this.db, id, by))
+  }
+  pinMemory(id: string, pinned: boolean, by: string): MemoryEntry {
+    return this.db.tx(() => pinMemory(this.db, id, pinned, by))
+  }
+  forgetMemory(id: string, by: string): MemoryEntry {
+    return this.db.tx(() => forgetMemory(this.db, id, by))
+  }
+  compactMemory(ids: readonly string[], text: unknown, by: string): MemoryEntry {
+    return this.db.tx(() => compactMemory(this.db, ids, text, by))
   }
 
   claimNext(missionId: string, packs?: Record<string, { id: string; text: string }>): ClaimResult {

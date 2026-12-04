@@ -68,6 +68,11 @@ script; for a real agent it is the project's evaluator (stored with a version, w
 and with none set the candidate waits. A verdict names the evaluator version it came from,
 `protected-v<n>`, and carries each check's exit code, duration and a redacted tail of its output.
 
+Project memory is a table in the same database. When the runner claims a task it builds the
+task's context pack from the project's active entries; the pack and its ID are part of the
+dispatch request, so an attempt records exactly what it was told. Entries a mission proposes stay
+`proposed` until a person accepts them, so one agent's output cannot steer the next agent unread.
+
 Agent runs live in the service's memory. After a restart a provider says it no longer has a run,
 and the request is sent again into a fresh worktree. A service that dies does not end the agent
 processes it started; they finish on their own and their output is lost.

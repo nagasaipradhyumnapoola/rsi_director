@@ -208,6 +208,9 @@ importers:
       '@director/git':
         specifier: workspace:*
         version: link:../../packages/git
+      '@director/memory':
+        specifier: workspace:*
+        version: link:../../packages/memory
       '@director/profile':
         specifier: workspace:*
         version: link:../../packages/profile
@@ -228,6 +231,15 @@ importers:
       '@director/proc':
         specifier: workspace:*
         version: link:../proc
+
+  packages/memory:
+    dependencies:
+      '@director/core':
+        specifier: workspace:*
+        version: link:../core
+      '@director/verify':
+        specifier: workspace:*
+        version: link:../verify
 
   packages/proc: {}
 

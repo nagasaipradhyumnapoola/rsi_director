@@ -10,6 +10,7 @@
   "references": [
     { "path": "../../packages/core" },
     { "path": "../../packages/git" },
+    { "path": "../../packages/memory" },
     { "path": "../../packages/profile" },
     { "path": "../../packages/protocol" },
     { "path": "../../packages/providers" },

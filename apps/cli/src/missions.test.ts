@@ -123,4 +123,14 @@ describe('director missions', () => {
     expect(exported.out).toContain('mission.json')
     expect(exported.out).toContain(join(dir, 'evidence'))
   })
+
+  it('lists memory and refuses changes without a person', async () => {
+    const { run } = workspace()
+    await run('project', 'add', 'repo', '--name', 'demo')
+    expect((await run('memory', 'demo')).out).toContain('No memory')
+    const refused = await run('memory', 'add', 'demo', 'convention', 'Use pnpm', '--code')
+    expect(refused.code).toBe(EXIT.problem)
+    expect(refused.err).toMatch(/person/)
+    expect((await run('memory', 'compact', 'x', 'mem_1')).code).toBe(EXIT.usage)
+  })
 })

@@ -14,6 +14,7 @@ import {
 } from './commands/control.js'
 import { evaluator, exportEvidence, verify } from './commands/evidence.js'
 import { doctor, formatDoctor, machineDeps, type DoctorDeps } from './commands/doctor.js'
+import { memory } from './commands/memory.js'
 import { list, project, start, status } from './commands/missions.js'
 import { attach, follow } from './commands/watch.js'
 import { EXIT } from './exit.js'
@@ -68,6 +69,13 @@ Verification and evidence:
   verify <mission>                       Ask the service to verify finished work now
   export <mission> [--out <folder>]      Write redacted evidence with SHA-256 sums
 
+Project memory:
+  memory <project> [--all]               List entries (--all includes forgotten ones)
+  memory add <project> <kind> "<text>"   Remember a fact, convention, pitfall or outcome
+  memory accept <entry>                  Accept an entry a mission proposed
+  memory pin|unpin|forget <entry>        Changing memory needs a person (--code)
+  memory compact "<text>" <entry>...     Fold several entries into one
+
 Service and machine:
   service status | stop                  The background service for this profile
   doctor                                 Check Node, git, the profile folder and agent CLIs
@@ -96,11 +104,13 @@ const COMMANDS: Record<string, Command> = {
   service,
   evaluator,
   verify,
-  export: exportEvidence
+  export: exportEvidence,
+  memory
 }
 
 const OPTIONS = {
   json: { type: 'boolean', default: false },
+  all: { type: 'boolean', default: false },
   help: { type: 'boolean', short: 'h', default: false },
   version: { type: 'boolean', default: false },
   follow: { type: 'boolean', default: false },

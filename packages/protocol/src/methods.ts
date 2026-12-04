@@ -3,6 +3,9 @@ import type {
   BudgetLimits,
   Evaluator,
   EvaluatorConfig,
+  MemoryEntry,
+  MemoryKind,
+  MemoryState,
   Mission,
   MissionDetail,
   MissionEvent,
@@ -109,6 +112,19 @@ export type Methods = {
   'mission.verify': { params: Ref; result: Mission }
   /** Writes redacted evidence to a new folder; `out` must not exist yet. */
   'mission.export': { params: Ref & { out?: string }; result: ExportResult }
+  'memory.list': { params: { project: string; states?: MemoryState[] }; result: MemoryEntry[] }
+  'memory.pack': {
+    params: { project: string; title: string; spec?: string; writeScope?: string[] }
+    result: { id: string; text: string; entryIds: string[] } | null
+  }
+  'memory.add': {
+    params: PersonCode & { project: string; kind: MemoryKind; text: string }
+    result: MemoryEntry
+  }
+  'memory.accept': { params: PersonCode & { id: string }; result: MemoryEntry }
+  'memory.pin': { params: PersonCode & { id: string; pinned: boolean }; result: MemoryEntry }
+  'memory.forget': { params: PersonCode & { id: string }; result: MemoryEntry }
+  'memory.compact': { params: PersonCode & { ids: string[]; text: string }; result: MemoryEntry }
 }
 
 export type ExportResult = { path: string; files: Array<{ name: string; sha256: string }> }
@@ -137,7 +153,14 @@ export const METHODS = [
   'evaluator.get',
   'evaluator.set',
   'mission.verify',
-  'mission.export'
+  'mission.export',
+  'memory.list',
+  'memory.pack',
+  'memory.add',
+  'memory.accept',
+  'memory.pin',
+  'memory.forget',
+  'memory.compact'
 ] as const satisfies readonly Method[]
 
 /** Missions in these states have nothing more to do; a follow ends when one is reached. */
