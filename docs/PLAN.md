@@ -10,7 +10,7 @@ Each phase ends green on `pnpm check` and in CI, and is pushed as its own commit
 | N3    | `git` worktrees; Claude Code, Codex and OpenCode providers                                                                                              | done  |
 | N4    | `verify`: protected evaluator, `verify`, evidence export with redaction and a checksum manifest                                                         | done  |
 | N5    | `memory`: project memory and context packs                                                                                                              | done  |
-| N6    | Desktop: missions, live events, approvals, settings (terminal approvals, reasoner route and key)                                                        |       |
+| N6    | Desktop: missions, live events, approvals, settings (terminal approvals, reasoner route and key)                                                        | done  |
 | N7    | `rsi`: reasoner routes, key in the OS credential store, limits, digests and cache, proposals, policy versions, replay, experiment, promote and rollback |       |
 | N8    | Fixtures and studies A to D                                                                                                                             |       |
 | N9    | Releases: Windows x64 first, then macOS and Linux, with SHA-256 checksums                                                                               |       |

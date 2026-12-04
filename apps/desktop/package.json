@@ -1,0 +1,23 @@
+{
+  "name": "@director/desktop",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "The Director desktop app: the person's window onto missions, approvals and settings.",
+  "license": "MIT",
+  "bin": {
+    "director-desktop-bridge": "./dist/main.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@director/core": "workspace:*",
+    "@director/directord": "workspace:*",
+    "@director/profile": "workspace:*",
+    "@director/protocol": "workspace:*"
+  }
+}

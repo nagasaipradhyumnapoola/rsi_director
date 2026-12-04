@@ -74,6 +74,21 @@ names a filter, merge driver or diff program, so nothing in a repository can mak
 calls run a program. The agents themselves run as you, with their own sign-in: Director is not a
 sandbox.
 
+### Desktop
+
+The desktop app is where a person approves, sets evaluators, reviews memory and turns terminal
+approvals on. It needs Rust 1.92 or later besides Node:
+
+```
+pnpm build
+cd apps/desktop/src-tauri
+cargo run
+```
+
+It lists missions with their tasks, budget, approvals and live events; projects with their
+evaluator and memory, proposals first; and settings with the terminal approval switch and its
+current code. Set `DIRECTOR_NODE` to choose the Node it runs.
+
 ### Verification and evidence
 
 A real agent's candidate is accepted only by the project's evaluator, which a person sets:

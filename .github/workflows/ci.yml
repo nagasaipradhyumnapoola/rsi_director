@@ -30,3 +30,14 @@ jobs:
       - run: pnpm director doctor
         env:
           DIRECTOR_HOME: ${{ runner.temp }}/director-profile
+
+  desktop:
+    name: desktop shell / windows
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: apps/desktop/src-tauri
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup show active-toolchain
+      - run: cargo clippy --locked -- -D warnings

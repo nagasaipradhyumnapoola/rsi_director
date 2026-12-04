@@ -200,6 +200,21 @@ importers:
         specifier: workspace:*
         version: link:../../packages/protocol
 
+  apps/desktop:
+    dependencies:
+      '@director/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@director/directord':
+        specifier: workspace:*
+        version: link:../directord
+      '@director/profile':
+        specifier: workspace:*
+        version: link:../../packages/profile
+      '@director/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
+
   apps/directord:
     dependencies:
       '@director/core':

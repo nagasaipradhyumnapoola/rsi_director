@@ -1,0 +1,21 @@
+[package]
+name = "director-desktop"
+version = "0.0.1"
+description = "The Director desktop app"
+license = "MIT"
+edition = "2021"
+rust-version = "1.92"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2.8", features = [] }
+
+[dependencies]
+tauri = { version = "2.13", features = [] }
+serde_json = "1"
+tokio = { version = "1", features = ["sync", "time"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true

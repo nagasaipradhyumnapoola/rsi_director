@@ -7,9 +7,18 @@
   named pipe (Windows) or a Unix socket inside the profile folder, readable only by the user.
 - **`director`**: the CLI. Every command is a request to `directord`; it starts the service when
   none is running.
-- **Desktop**: a Tauri app with a React view of missions. It starts `directord` itself and hands
-  it a per-launch secret over the child's stdin, never through a file. Requests on that channel
-  come from a person.
+- **Desktop**: a Tauri shell around a plain TypeScript window, and a Node bridge process. The
+  bridge makes a fresh secret each launch, starts `directord` with it on the child's stdin (never
+  in a file or argument), and connects with it, so its requests come from a person. The window
+  reaches the bridge only through the shell's single `bridge` command and never sees the secret.
+  A service the CLI started has no secret: the desktop restarts it with its own when no mission
+  has work in flight, and otherwise stays read-only until the person chooses to restart it.
+
+The window shows agents' own words (summaries, progress, memory proposals), so it builds every
+element with text nodes, never parsed HTML, and runs under a content security policy that allows
+only its own scripts; a test fails the build if the window's code uses an HTML sink. Approvals
+come to the window with the hash of the exact subject shown, and a decision carries that hash
+back, so it binds to what the person saw.
 
 ## Talking to the service
 

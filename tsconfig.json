@@ -10,6 +10,8 @@
     { "path": "packages/verify" },
     { "path": "packages/memory" },
     { "path": "apps/directord" },
-    { "path": "apps/cli" }
+    { "path": "apps/cli" },
+    { "path": "apps/desktop" },
+    { "path": "apps/desktop/ui" }
   ]
 }

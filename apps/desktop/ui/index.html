@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Director</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="dist/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong>Director</strong>
+      <span id="person"></span>
+      <button id="settings" type="button">Settings</button>
+    </header>
+    <div id="error" class="card bad" role="alert" hidden></div>
+    <div class="layout">
+      <nav id="sidebar"></nav>
+      <main id="main"></main>
+    </div>
+  </body>
+</html>
