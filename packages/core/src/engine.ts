@@ -43,6 +43,13 @@ import {
   recordReceipt,
   unsentDispatches
 } from './dispatch.js'
+import {
+  getBaseline,
+  getEvaluator,
+  recordBaseline,
+  setEvaluator,
+  type Evaluator
+} from './evaluators.js'
 import { countEvents, listEvents } from './events.js'
 import { createMission, listMissions, resolveMission, type NewMission } from './missions.js'
 import {
@@ -106,6 +113,20 @@ export class DirectorEngine {
   }
   countEvents(missionId: string, type: string): number {
     return countEvents(this.db, missionId, type)
+  }
+
+  getEvaluator(projectRef: string): Evaluator | null {
+    return getEvaluator(this.db, projectRef)
+  }
+  /** Only for a person: the caller checks that before calling. */
+  setEvaluator(projectRef: string, config: unknown, updatedBy: string): Evaluator {
+    return this.db.tx(() => setEvaluator(this.db, projectRef, config, updatedBy))
+  }
+  getBaseline(missionId: string): Record<string, boolean> | null {
+    return getBaseline(this.db, missionId)
+  }
+  recordBaseline(missionId: string, results: Record<string, boolean>): void {
+    this.db.tx(() => recordBaseline(this.db, missionId, results))
   }
 
   claimNext(missionId: string, packs?: Record<string, { id: string; text: string }>): ClaimResult {

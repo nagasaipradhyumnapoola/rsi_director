@@ -6,11 +6,11 @@ inside a budget, and accepts a result only when checks you defined pass on a cop
 touch. It remembers what it learned about each project, and a separate reasoner studies finished
 missions to improve how Director works, under its own small budget.
 
-> **Status:** early. Phases N0 to N3 are done: the toolchain and process runner, the mission
+> **Status:** early. Phases N0 to N4 are done: the toolchain and process runner, the mission
 > engine with budgets, the dispatch protocol and bound approvals, the `directord` service with the
-> `director` CLI, and real agents (Claude Code, Codex, OpenCode) working in git worktrees. Until the
-> evaluator arrives in N4, their candidates wait unverified. See [docs/PLAN.md](docs/PLAN.md) for
-> what comes next.
+> `director` CLI, real agents (Claude Code, Codex, OpenCode) working in git worktrees, and the
+> protected evaluator with redacted evidence export. See [docs/PLAN.md](docs/PLAN.md) for what
+> comes next.
 
 ## Try it
 
@@ -73,6 +73,44 @@ Director runs git with hooks and fsmonitor switched off and refuses a repository
 names a filter, merge driver or diff program, so nothing in a repository can make Director's git
 calls run a program. The agents themselves run as you, with their own sign-in: Director is not a
 sandbox.
+
+### Verification and evidence
+
+A real agent's candidate is accepted only by the project's evaluator, which a person sets:
+
+```json
+{
+  "checks": [
+    {
+      "name": "tests",
+      "program": "pnpm",
+      "args": ["test"],
+      "timeoutMinutes": 20,
+      "required": true
+    },
+    { "name": "lint", "program": "pnpm", "args": ["lint"] }
+  ],
+  "protectedPaths": ["tests", "package.json"],
+  "sensitiveFields": ["customerId"]
+}
+```
+
+```
+pnpm director evaluator set demo evaluator.json --code
+pnpm director evaluator demo
+```
+
+Until a project has one, candidates from real agents wait. Each candidate is checked out into a
+fresh worktree inside the profile, every protected path is put back as it was at the mission's
+start commit (what the agent changed there is listed as ignored), and the checks run there one at a
+time with `CI=1`. A failing check counts against the candidate only if it is required or passed at
+the start commit, which is measured once per mission. When every task passes, the candidates no
+other task built on are merged and checked again as the mission's result.
+
+`director verify <mission>` asks for verification now. `director export <mission> [--out folder]`
+writes `mission.json`, `events.jsonl` and `evaluator.json` into a new folder with `manifest.json`
+and `SHA256SUMS`. Secret-shaped strings, credential fields and the evaluator's sensitive fields are
+redacted first, and an export never writes into a folder that already exists.
 
 The profile lives in the platform's usual place for per-user app state (`%LOCALAPPDATA%\Director`
 on Windows, `~/Library/Application Support/Director` on macOS, `~/.local/state/director` on

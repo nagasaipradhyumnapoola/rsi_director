@@ -12,6 +12,7 @@ import {
   resume,
   service
 } from './commands/control.js'
+import { evaluator, exportEvidence, verify } from './commands/evidence.js'
 import { doctor, formatDoctor, machineDeps, type DoctorDeps } from './commands/doctor.js'
 import { list, project, start, status } from './commands/missions.js'
 import { attach, follow } from './commands/watch.js'
@@ -61,6 +62,12 @@ Control:
                                          type the code it shows once it allows terminal
                                          approvals (each code works once)
 
+Verification and evidence:
+  evaluator <project>                    Show the project's protected evaluator
+  evaluator set <project> <file>         Replace it from a JSON file; needs a person (--code)
+  verify <mission>                       Ask the service to verify finished work now
+  export <mission> [--out <folder>]      Write redacted evidence with SHA-256 sums
+
 Service and machine:
   service status | stop                  The background service for this profile
   doctor                                 Check Node, git, the profile folder and agent CLIs
@@ -86,7 +93,10 @@ const COMMANDS: Record<string, Command> = {
   approvals,
   approve,
   decline,
-  service
+  service,
+  evaluator,
+  verify,
+  export: exportEvidence
 }
 
 const OPTIONS = {
@@ -96,6 +106,7 @@ const OPTIONS = {
   follow: { type: 'boolean', default: false },
   name: { type: 'string' },
   plan: { type: 'string' },
+  out: { type: 'string' },
   provider: { type: 'string' },
   reason: { type: 'string' },
   code: { type: 'boolean' },

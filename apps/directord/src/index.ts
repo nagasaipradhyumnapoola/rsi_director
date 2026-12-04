@@ -5,5 +5,5 @@ export {
   type RunningService,
   type ServiceOptions
 } from './service.js'
-export { verifierFor, type Verifier } from './verifier.js'
+export { brokenVerdict, verifierFactory, type Verifier } from './verifier.js'
 export { VERSION } from './version.js'

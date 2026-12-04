@@ -1,0 +1,19 @@
+{
+  "name": "@director/verify",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Director's protected evaluator: checks on a copy workers cannot reach, baselines, redacted evidence.",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@director/core": "workspace:*",
+    "@director/git": "workspace:*",
+    "@director/proc": "workspace:*"
+  }
+}

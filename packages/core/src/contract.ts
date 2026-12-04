@@ -164,7 +164,21 @@ export type Verdict = {
   checksRun: string[]
   evaluator: string
   candidateVersion: string | null
+  /** Changes to protected paths, undone before the checks ran. */
   ignoredEdits?: string[]
+  /** Each check's outcome, with the end of its output, already redacted. */
+  results?: CheckResult[]
+}
+
+export type CheckResult = {
+  name: string
+  passed: boolean
+  /** False when it failed at the start too and is not required, so it does not block. */
+  counted: boolean
+  exitCode: number | null
+  timedOut: boolean
+  durationMs: number
+  outputTail: string
 }
 
 export const APPROVAL_ACTIONS = [

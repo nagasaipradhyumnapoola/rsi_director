@@ -12,6 +12,7 @@ import {
 import { Params, type Channel, type Method, type ServiceStatus } from '@director/protocol'
 import { headCommit, repoRoot, type Git } from '@director/git'
 import { parseScript, type Provider } from '@director/providers'
+import { evidenceHandlers } from './evidence-handlers.js'
 import type { Followers, Push } from './followers.js'
 import type { MissionRunner } from './runner.js'
 import { codeMatches, turnOff, turnOn, type TerminalApprovals } from './terminal-approvals.js'
@@ -86,6 +87,14 @@ export function createHandlers(ctx: HandlerContext): Handlers {
   }
 
   return {
+    ...evidenceHandlers({
+      engine,
+      runner,
+      profileDir: ctx.info.profile,
+      personAllowed,
+      mission,
+      changed: (missionId) => followers.changed(missionId)
+    }),
     'service.status': (_params, session) => ({
       ...ctx.info,
       terminalApprovals: ctx.state.on,

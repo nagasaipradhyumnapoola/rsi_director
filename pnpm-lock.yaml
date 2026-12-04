@@ -217,6 +217,9 @@ importers:
       '@director/providers':
         specifier: workspace:*
         version: link:../../packages/providers
+      '@director/verify':
+        specifier: workspace:*
+        version: link:../../packages/verify
 
   packages/core: {}
 
@@ -241,6 +244,18 @@ importers:
       '@director/core':
         specifier: workspace:*
         version: link:../core
+      '@director/proc':
+        specifier: workspace:*
+        version: link:../proc
+
+  packages/verify:
+    dependencies:
+      '@director/core':
+        specifier: workspace:*
+        version: link:../core
+      '@director/git':
+        specifier: workspace:*
+        version: link:../git
       '@director/proc':
         specifier: workspace:*
         version: link:../proc

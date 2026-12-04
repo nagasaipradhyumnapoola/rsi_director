@@ -12,6 +12,7 @@
     { "path": "../../packages/git" },
     { "path": "../../packages/profile" },
     { "path": "../../packages/protocol" },
-    { "path": "../../packages/providers" }
+    { "path": "../../packages/providers" },
+    { "path": "../../packages/verify" }
   ]
 }

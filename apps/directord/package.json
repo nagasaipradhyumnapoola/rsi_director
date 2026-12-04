@@ -20,6 +20,7 @@
     "@director/git": "workspace:*",
     "@director/profile": "workspace:*",
     "@director/protocol": "workspace:*",
-    "@director/providers": "workspace:*"
+    "@director/providers": "workspace:*",
+    "@director/verify": "workspace:*"
   }
 }

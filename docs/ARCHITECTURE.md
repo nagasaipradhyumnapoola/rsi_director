@@ -63,6 +63,11 @@ folder, fsmonitor off, system config skipped and the caller's `GIT_*` variables 
 repository whose own config names a filter, merge driver or diff program is refused before any
 call that could run one.
 
+Verification runs in `directord`, never in a worker. The verifier for a scripted mission plays its
+script; for a real agent it is the project's evaluator (stored with a version, who set it and when),
+and with none set the candidate waits. A verdict names the evaluator version it came from,
+`protected-v<n>`, and carries each check's exit code, duration and a redacted tail of its output.
+
 Agent runs live in the service's memory. After a restart a provider says it no longer has a run,
 and the request is sent again into a fresh worktree. A service that dies does not end the agent
 processes it started; they finish on their own and their output is lost.

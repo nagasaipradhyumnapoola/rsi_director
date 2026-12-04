@@ -25,7 +25,7 @@ import { createHandlers } from './handlers.js'
 import { MissionRunner } from './runner.js'
 import { serveConnection } from './server.js'
 import { terminalApprovalsOff } from './terminal-approvals.js'
-import { verifierFor } from './verifier.js'
+import { verifierFactory } from './verifier.js'
 import { GitWorkspaces } from './workspaces.js'
 import { VERSION } from './version.js'
 
@@ -140,7 +140,7 @@ export async function startService(options: ServiceOptions): Promise<RunningServ
   const runner = new MissionRunner({
     engine,
     providers,
-    verifierFor,
+    verifierFor: verifierFactory({ engine, git, profileDir: options.profileDir }),
     changed: (missionId) => followers.changed(missionId),
     log,
     sweepMs: options.sweepMs

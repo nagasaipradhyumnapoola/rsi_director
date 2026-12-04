@@ -1,6 +1,8 @@
 import type {
   Approval,
   BudgetLimits,
+  Evaluator,
+  EvaluatorConfig,
   Mission,
   MissionDetail,
   MissionEvent,
@@ -97,7 +99,19 @@ export type Methods = {
     params: PersonCode & { id: string; decision: 'grant' | 'decline'; shownHash: string }
     result: Approval
   }
+  'evaluator.get': { params: { project: string }; result: Evaluator | null }
+  /** Only a person may change what decides whether work is accepted. */
+  'evaluator.set': {
+    params: PersonCode & { project: string; config: EvaluatorConfig }
+    result: Evaluator
+  }
+  /** Drives the mission now, verifying candidates that were waiting for an evaluator. */
+  'mission.verify': { params: Ref; result: Mission }
+  /** Writes redacted evidence to a new folder; `out` must not exist yet. */
+  'mission.export': { params: Ref & { out?: string }; result: ExportResult }
 }
+
+export type ExportResult = { path: string; files: Array<{ name: string; sha256: string }> }
 
 export type Method = keyof Methods
 export const METHODS = [
@@ -119,7 +133,11 @@ export const METHODS = [
   'budget.update',
   'approval.list',
   'approval.get',
-  'approval.decide'
+  'approval.decide',
+  'evaluator.get',
+  'evaluator.set',
+  'mission.verify',
+  'mission.export'
 ] as const satisfies readonly Method[]
 
 /** Missions in these states have nothing more to do; a follow ends when one is reached. */

@@ -103,4 +103,24 @@ describe('director missions', () => {
     expect((await run('status', 'msn_nope')).err).toMatch(/No mission msn_nope/)
     expect((await run('service', 'stop')).out).toContain('stopping')
   })
+
+  it('shows the evaluator, refuses to set it without a person, and exports evidence', async () => {
+    const { run } = workspace()
+    await run('project', 'add', 'repo', '--name', 'demo')
+    expect((await run('evaluator', 'demo')).out).toContain('No evaluator')
+    writeFileSync(
+      join(dir, 'evaluator.json'),
+      JSON.stringify({ checks: [{ name: 't', program: 'node', args: [] }] })
+    )
+    const refused = await run('evaluator', 'set', 'demo', 'evaluator.json', '--code')
+    expect(refused.code).toBe(EXIT.problem)
+    expect(refused.err).toMatch(/person/)
+    const started = await run('start', 'demo', 'Ship', '--json')
+    const { id } = JSON.parse(started.out) as { id: string }
+    expect((await run('verify', id)).out).toContain('verification is queued')
+    const exported = await run('export', id, '--out', 'evidence')
+    expect(exported.code).toBe(EXIT.ok)
+    expect(exported.out).toContain('mission.json')
+    expect(exported.out).toContain(join(dir, 'evidence'))
+  })
 })

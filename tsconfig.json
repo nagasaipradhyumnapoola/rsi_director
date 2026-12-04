@@ -7,6 +7,7 @@
     { "path": "packages/profile" },
     { "path": "packages/protocol" },
     { "path": "packages/providers" },
+    { "path": "packages/verify" },
     { "path": "apps/directord" },
     { "path": "apps/cli" }
   ]

@@ -97,5 +97,22 @@ export const MIGRATIONS: readonly string[] = [
   // Provider-specific settings for a mission, such as a scripted run's outcomes or a model name.
   `
   ALTER TABLE missions ADD COLUMN provider_options TEXT NOT NULL DEFAULT '{}';
+  `,
+  // Each project's evaluator, set only by a person, and its checks' results at each mission start.
+  `
+  CREATE TABLE evaluators (
+    project_id TEXT PRIMARY KEY REFERENCES projects(id),
+    config TEXT NOT NULL,
+    version INTEGER NOT NULL,
+    updated_at TEXT NOT NULL,
+    updated_by TEXT NOT NULL
+  );
+
+  CREATE TABLE baselines (
+    mission_id TEXT NOT NULL REFERENCES missions(id),
+    check_name TEXT NOT NULL,
+    passed INTEGER NOT NULL,
+    PRIMARY KEY (mission_id, check_name)
+  );
   `
 ]
