@@ -1,0 +1,20 @@
+{
+  "createdAt": "2026-12-04T11:50:30.008Z",
+  "files": [
+    {
+      "name": "study.json",
+      "bytes": 534,
+      "sha256": "d8f4b5880620e36062537eddf3568fb2c7ef11a3441c732547c8cf763733f81c"
+    },
+    {
+      "name": "summary.json",
+      "bytes": 849,
+      "sha256": "8ef8d3cdb892c307261ea9d01b75ba6b31707b3812cf8bd04750e2032a07cc27"
+    },
+    {
+      "name": "results.jsonl",
+      "bytes": 6219,
+      "sha256": "38e3818fea364702a307e2d7e6b8dff0dc476a94c35786a1cc2c203c6527a87a"
+    }
+  ]
+}

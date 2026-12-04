@@ -1,0 +1,48 @@
+{
+  "summary": [
+    {
+      "arm": "active-v0",
+      "missions": 3,
+      "verified": 0,
+      "failed": 3,
+      "asExpected": 1,
+      "meanTurns": 2,
+      "usd": 0.06
+    },
+    {
+      "arm": "candidate-v1",
+      "missions": 3,
+      "verified": 3,
+      "failed": 0,
+      "asExpected": 1,
+      "meanTurns": 1,
+      "usd": 0.03
+    }
+  ],
+  "checks": {
+    "replayAddsNote": true,
+    "stats": [
+      {
+        "policyVersion": "v0",
+        "missions": 3,
+        "verified": 0,
+        "failed": 3,
+        "cancelled": 0,
+        "usd": 0.06,
+        "turns": 6
+      },
+      {
+        "policyVersion": "v1",
+        "missions": 3,
+        "verified": 3,
+        "failed": 0,
+        "cancelled": 0,
+        "usd": 0.03,
+        "turns": 3
+      }
+    ],
+    "promoted": "v1",
+    "rolledBackTo": "v0",
+    "activeAfter": "v0"
+  }
+}

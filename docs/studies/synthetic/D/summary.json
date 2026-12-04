@@ -1,0 +1,25 @@
+{
+  "summary": [
+    {
+      "arm": "pause-resume",
+      "missions": 3,
+      "verified": 3,
+      "failed": 0,
+      "asExpected": 1,
+      "meanTurns": 1,
+      "usd": 0.03
+    },
+    {
+      "arm": "pause-restart-resume",
+      "missions": 3,
+      "verified": 3,
+      "failed": 0,
+      "asExpected": 1,
+      "meanTurns": 2,
+      "usd": 0.78
+    }
+  ],
+  "checks": {
+    "everyTurnChargedOnce": true
+  }
+}
