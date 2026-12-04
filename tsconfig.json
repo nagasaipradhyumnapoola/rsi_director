@@ -12,6 +12,7 @@
     { "path": "packages/rsi" },
     { "path": "apps/directord" },
     { "path": "apps/cli" },
+    { "path": "apps/studies" },
     { "path": "apps/desktop" },
     { "path": "apps/desktop/ui" }
   ]

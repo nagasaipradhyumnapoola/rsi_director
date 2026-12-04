@@ -12,7 +12,7 @@ Each phase ends green on `pnpm check` and in CI, and is pushed as its own commit
 | N5    | `memory`: project memory and context packs                                                                                                              | done  |
 | N6    | Desktop: missions, live events, approvals, settings (terminal approvals, reasoner route and key)                                                        | done  |
 | N7    | `rsi`: reasoner routes, key in the OS credential store, limits, digests and cache, proposals, policy versions, replay, experiment, promote and rollback | done  |
-| N8    | Fixtures and studies A to D                                                                                                                             |       |
+| N8    | Fixtures and studies A to D                                                                                                                             | done  |
 | N9    | Releases: Windows x64 first, then macOS and Linux, with SHA-256 checksums                                                                               |       |
 | N10   | Guides and a demo                                                                                                                                       |       |
 

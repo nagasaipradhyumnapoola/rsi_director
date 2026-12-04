@@ -1,0 +1,23 @@
+{
+  "name": "@director/studies",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Director's fixtures and studies A to D, run against the real service.",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@director/core": "workspace:*",
+    "@director/directord": "workspace:*",
+    "@director/git": "workspace:*",
+    "@director/protocol": "workspace:*",
+    "@director/providers": "workspace:*",
+    "@director/rsi": "workspace:*",
+    "@director/verify": "workspace:*"
+  }
+}

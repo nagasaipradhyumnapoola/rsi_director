@@ -242,6 +242,30 @@ importers:
         specifier: workspace:*
         version: link:../../packages/verify
 
+  apps/studies:
+    dependencies:
+      '@director/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@director/directord':
+        specifier: workspace:*
+        version: link:../directord
+      '@director/git':
+        specifier: workspace:*
+        version: link:../../packages/git
+      '@director/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
+      '@director/providers':
+        specifier: workspace:*
+        version: link:../../packages/providers
+      '@director/rsi':
+        specifier: workspace:*
+        version: link:../../packages/rsi
+      '@director/verify':
+        specifier: workspace:*
+        version: link:../../packages/verify
+
   packages/core: {}
 
   packages/git:

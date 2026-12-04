@@ -193,6 +193,13 @@ The profile lives in the platform's usual place for per-user app state (`%LOCALA
 on Windows, `~/Library/Application Support/Director` on macOS, `~/.local/state/director` on
 Linux). Set `DIRECTOR_HOME` to an absolute path to use another folder.
 
+### Studies
+
+`pnpm study all --out ./study-results` runs four studies against the real service on a seeded
+fixture: protected verification against a cheating agent, project memory, a policy experiment with
+replay, promotion and rollback, and a pause and restart in the middle of a run. Results are
+labelled synthetic or live; see [docs/STUDIES.md](docs/STUDIES.md).
+
 ## How it fits together
 
 ```

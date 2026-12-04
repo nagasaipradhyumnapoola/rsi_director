@@ -16,6 +16,7 @@
       "@director/memory": ["./packages/memory/src/index.ts"],
       "@director/rsi": ["./packages/rsi/src/index.ts"],
       "@director/directord": ["./apps/directord/src/index.ts"],
+      "@director/studies": ["./apps/studies/src/index.ts"],
       "@director/desktop": ["./apps/desktop/src/index.ts"]
     }
   },
