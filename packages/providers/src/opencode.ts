@@ -14,23 +14,35 @@ import { CliAgentProvider, type Launch } from './cli-agent.js'
 import type { Workspace } from './workspace.js'
 
 /**
- * What OpenCode may do in a Director run. Its own defaults allow every tool, shell and web
- * included, with no sandbox, so this is set explicitly: edit files in the checkout, nothing
- * else. Denied rather than asked, since a run never has a person to ask.
+ * What OpenCode may do in a Director run. Its defaults allow every tool, shell and web included,
+ * with no sandbox, so Director denies everything and then allows reading and editing files.
+ * OpenCode applies rules in order and the last match wins; these come after its built-in ones.
+ * Folders outside the checkout fall under the catch-all deny, and `.env` files stay unreadable as
+ * OpenCode's own defaults intend. Denied rather than asked: a run has no person to ask.
  */
 const PERMISSIONS = {
+  '*': 'deny',
+  read: { '*': 'allow', '*.env': 'deny', '*.env.*': 'deny', '*.env.example': 'allow' },
   edit: 'allow',
-  read: 'allow',
-  bash: 'deny',
-  webfetch: 'deny',
-  websearch: 'deny',
-  external_directory: 'deny',
-  doom_loop: 'deny'
+  glob: 'allow',
+  grep: 'allow',
+  list: 'allow',
+  todowrite: 'allow'
 }
 
 /**
- * OpenCode's run command, reading its JSON events. The prompt goes over stdin, and the
- * permissions above arrive through OPENCODE_CONFIG_CONTENT.
+ * The config a run starts with. The rules go on the build agent too, since an agent's own
+ * permissions come after the global ones.
+ */
+export const OPENCODE_CONFIG = JSON.stringify({
+  permission: PERMISSIONS,
+  agent: { build: { permission: PERMISSIONS } }
+})
+
+/**
+ * OpenCode's run command, reading its JSON events. The prompt goes over stdin and the config
+ * above through OPENCODE_CONFIG_CONTENT. Config, plugins and agents from the checkout are not
+ * loaded at all, since the repository is not something Director trusts to set its own limits.
  */
 export class OpenCodeProvider extends CliAgentProvider {
   readonly name = 'opencode'
@@ -52,7 +64,11 @@ export class OpenCodeProvider extends CliAgentProvider {
         ...(options.model ? ['--model', options.model] : [])
       ],
       input: prompt,
-      env: { OPENCODE_CONFIG_CONTENT: JSON.stringify({ permission: PERMISSIONS }) }
+      env: {
+        OPENCODE_CONFIG_CONTENT: OPENCODE_CONFIG,
+        OPENCODE_DISABLE_PROJECT_CONFIG: '1',
+        OPENCODE_DISABLE_AUTOUPDATE: '1'
+      }
     }
   }
 

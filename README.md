@@ -63,8 +63,9 @@ Changes outside a task's write scope are noted in its handoff.
 In the plan's `providerOptions`, `model` picks the agent's model, `timeoutMinutes` (default 60)
 ends a run that goes on too long, and for Claude Code `permissionMode` is `acceptEdits` (the
 default) or `auto`. Codex runs with `--sandbox workspace-write`. OpenCode allows every tool by
-default, so Director starts it with a config that lets it read and edit files in its checkout and
-denies the shell, web access and folders outside the checkout. Claude Code in `acceptEdits` mode
+default, so Director starts it denying everything except reading and editing files in its
+checkout (no shell, web or outside folders, no `.env` files) and without loading config, plugins
+or agents from the checkout. Claude Code in `acceptEdits` mode
 cannot run shell commands you have not allowed in its settings; `auto` lets its classifier approve
 them.
 
