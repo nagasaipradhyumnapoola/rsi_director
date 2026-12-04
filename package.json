@@ -18,6 +18,7 @@
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build",
     "director": "node apps/cli/dist/main.js",
     "smoke": "node scripts/smoke.mjs",
+    "demo": "node scripts/demo.mjs",
     "study": "node apps/studies/dist/main.js"
   },
   "devDependencies": {

@@ -6,15 +6,24 @@ inside a budget, and accepts a result only when checks you defined pass on a cop
 touch. It remembers what it learned about each project, and a separate reasoner studies finished
 missions to improve how Director works, under its own small budget.
 
-> **Status:** early. Phases N0 to N5 are done: the toolchain and process runner, the mission
-> engine with budgets, the dispatch protocol and bound approvals, the `directord` service with the
-> `director` CLI, real agents (Claude Code, Codex, OpenCode) working in git worktrees, and the
-> protected evaluator with redacted evidence export, and project memory. See [docs/PLAN.md](docs/PLAN.md) for what
-> comes next.
+> **Status:** early, and complete end to end: the mission engine with budgets and bound
+> approvals, the `directord` service and `director` CLI, real agents (Claude Code, Codex,
+> OpenCode) in git worktrees, the protected evaluator with redacted evidence export, project
+> memory, the desktop app, the self-improvement loop, studies A to D and release builds. See
+> [docs/PLAN.md](docs/PLAN.md).
+
+## Install
+
+Download the archive for your platform from a release, check it against `SHA256SUMS`, unpack it,
+put its `bin` folder on PATH and run `director doctor`. On Windows the desktop installer is there
+too. Both need Node 22.13 or later and git on PATH. [docs/RELEASING.md](docs/RELEASING.md) says how
+releases are built and verified.
 
 ## Try it
 
-Needs Node 22.13 or later, pnpm and git 2.31 or later.
+[docs/GUIDE.md](docs/GUIDE.md) walks from a clean machine to a verified mission by a real agent.
+`pnpm demo` runs a guided tour in a throwaway profile. Needs Node 22.13 or later, pnpm and git 2.31
+or later.
 
 ```
 pnpm install
@@ -214,6 +223,8 @@ labelled synthetic or live; see [docs/STUDIES.md](docs/STUDIES.md).
 
 ```
 pnpm check      # typecheck, lint, format check, tests, build
+pnpm smoke      # the built CLI against a real background service
+pnpm demo       # the guided tour
 ```
 
 Rules for contributors and coding agents are in [AGENTS.md](AGENTS.md).
