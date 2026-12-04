@@ -22,6 +22,7 @@
     "@director/profile": "workspace:*",
     "@director/protocol": "workspace:*",
     "@director/providers": "workspace:*",
+    "@director/rsi": "workspace:*",
     "@director/verify": "workspace:*"
   }
 }

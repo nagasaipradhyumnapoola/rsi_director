@@ -1,6 +1,7 @@
 import { call, session } from './api.js'
 import { h, mount } from './dom.js'
 import { when } from './format.js'
+import { showImprovement } from './improvement-view.js'
 
 type Status = {
   version: string
@@ -21,6 +22,8 @@ export async function showSettings(
 ): Promise<void> {
   const render = async () => {
     const status = await call<Status>('service.status')
+    const improvement = h('div', {})
+    void showImprovement(improvement, person, report).catch(report)
     const toggle = () =>
       call('terminal.allow', { allowed: !status.terminalApprovals }).then(render).catch(report)
     mount(
@@ -51,11 +54,7 @@ export async function showSettings(
           : null
       ),
       h('h3', {}, 'Reasoner'),
-      h(
-        'p',
-        { class: 'muted' },
-        'The self-improvement reasoner, its route, key and limits are set here once it is available.'
-      ),
+      improvement,
       h('h3', {}, 'Service'),
       h(
         'dl',

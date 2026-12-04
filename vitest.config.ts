@@ -14,6 +14,7 @@ export default defineConfig({
       '@director/providers': src('./packages/providers/src/index.ts'),
       '@director/verify': src('./packages/verify/src/index.ts'),
       '@director/memory': src('./packages/memory/src/index.ts'),
+      '@director/rsi': src('./packages/rsi/src/index.ts'),
       '@director/directord': src('./apps/directord/src/index.ts')
     }
   },

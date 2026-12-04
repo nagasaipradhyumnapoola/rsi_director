@@ -14,7 +14,9 @@ import { headCommit, repoRoot, type Git } from '@director/git'
 import { parseScript, type Provider } from '@director/providers'
 import { evidenceHandlers } from './evidence-handlers.js'
 import type { Followers, Push } from './followers.js'
+import { improvementHandlers } from './improvement-handlers.js'
 import { memoryHandlers } from './memory-handlers.js'
+import type { Reasoner } from './reasoner.js'
 import type { MissionRunner } from './runner.js'
 import { codeMatches, turnOff, turnOn, type TerminalApprovals } from './terminal-approvals.js'
 
@@ -28,15 +30,13 @@ export type HandlerContext = {
   git: Git
   /** Lives only in this process, so nothing on disk can turn terminal approvals on. */
   state: TerminalApprovals
+  reasoner: Reasoner
   info: Omit<ServiceStatus, 'terminalApprovals' | 'providers' | 'activeMissions'>
   stop: () => void
 }
 
 type Handler = (params: Params, session: Session) => unknown
 export type Handlers = Record<Exclude<Method, 'hello'>, Handler>
-
-/** The policy version missions start with until the self-improvement loop manages policies. */
-const STARTING_POLICY = 'v0'
 
 const invalid = (message: string) => new DirectorError('invalid_argument', message)
 const BUDGET_KEYS = Object.keys(DEFAULT_BUDGET) as Array<keyof BudgetLimits>
@@ -97,6 +97,7 @@ export function createHandlers(ctx: HandlerContext): Handlers {
       changed: (missionId) => followers.changed(missionId)
     }),
     ...memoryHandlers({ engine, personAllowed }),
+    ...improvementHandlers({ engine, reasoner: ctx.reasoner, personAllowed, mission }),
     'service.status': (_params, session) => ({
       ...ctx.info,
       terminalApprovals: ctx.state.on,
@@ -148,6 +149,14 @@ export function createHandlers(ctx: HandlerContext): Handlers {
       if (budget && budgetWidens(DEFAULT_BUDGET, budget) && !personAllowed(session, params)) {
         throw personRequired('start a mission with a budget above the defaults')
       }
+      // Missions run under the active policy; trying a candidate or an old version is a person's
+      // experiment.
+      const active = engine.improvement.activePolicy()
+      const asked = params.optStr('policy', 16)
+      if (asked && asked !== active.id && !personAllowed(session, params)) {
+        throw personRequired('start a mission under a policy that is not the active one')
+      }
+      const policy = asked ? engine.improvement.getPolicy(asked) : active
       const providerOptions = params.optRecord('providerOptions') ?? {}
       if (provider === 'scripted') {
         parseScript(providerOptions)
@@ -160,8 +169,8 @@ export function createHandlers(ctx: HandlerContext): Handlers {
         provider,
         providerOptions,
         outcomes: params.optStrList('outcomes', 50),
-        budget,
-        policyVersion: STARTING_POLICY,
+        budget: { ...policy.policy.budget, ...budget },
+        policyVersion: policy.id,
         // Real agents start from here; scripted runs never touch the repository.
         startCommit: await headCommit(ctx.git, project.repoRoot)
       })

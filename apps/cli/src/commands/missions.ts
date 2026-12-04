@@ -60,6 +60,7 @@ export const start: Command = async (client, args, values, io) => {
     project: projectRef,
     goal,
     ...(typeof values.provider === 'string' ? { provider: values.provider } : {}),
+    ...(typeof values.policy === 'string' ? { policy: values.policy } : {}),
     ...(Object.keys(budget).length > 0 ? { budget } : {}),
     ...(await codeOf(values, io))
   })

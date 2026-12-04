@@ -82,6 +82,18 @@ task's context pack from the project's active entries; the pack and its ID are p
 dispatch request, so an attempt records exactly what it was told. Entries a mission proposes stay
 `proposed` until a person accepts them, so one agent's output cannot steer the next agent unread.
 
+The self-improvement loop keeps its ledger in the same database: policy versions (one active, the
+rest candidates or retired), the reasoner's settings, its runs and their cost, and its proposals.
+Missions record the policy version they ran under; a task's pack starts with that version's notes.
+When a mission settles, `directord` queues one reasoner review at a time, away from the mission
+path. A review builds a redacted digest, books its reserve and checks the daily limit inside one
+write, and is refused if the digest's hash was seen before. The reply is parsed as JSON; each
+proposal is checked as a patch on the active policy, so one that widens a budget never gets stored.
+Nothing a reasoner says changes a policy: accepting makes a candidate, and promoting, rolling back
+and starting a mission under anything but the active version are a person's. API keys live only in
+the operating system's credential store, written through its own tool with the key on stdin; the
+service reads one only to send a request, and no request returns one.
+
 Agent runs live in the service's memory. After a restart a provider says it no longer has a run,
 and the request is sent again into a fresh worktree. A service that dies does not end the agent
 processes it started; they finish on their own and their output is lost.

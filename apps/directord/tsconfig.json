@@ -14,6 +14,7 @@
     { "path": "../../packages/profile" },
     { "path": "../../packages/protocol" },
     { "path": "../../packages/providers" },
+    { "path": "../../packages/rsi" },
     { "path": "../../packages/verify" }
   ]
 }

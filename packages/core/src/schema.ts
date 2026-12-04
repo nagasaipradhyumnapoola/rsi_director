@@ -134,5 +134,58 @@ export const MIGRATIONS: readonly string[] = [
   );
 
   CREATE INDEX memory_by_project ON memory_entries(project_id, state);
+  `,
+  // Self-improvement: policy versions, the reasoner's settings and runs, and what it proposed.
+  // A proposal changes nothing until a person accepts it, and a candidate runs nothing until a
+  // person promotes it or starts a mission under it.
+  `
+  CREATE TABLE settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    updated_by TEXT NOT NULL
+  );
+
+  CREATE TABLE policy_versions (
+    id TEXT PRIMARY KEY,
+    parent TEXT,
+    policy TEXT NOT NULL,
+    state TEXT NOT NULL,
+    note TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    created_by TEXT NOT NULL,
+    promoted_at TEXT,
+    promoted_by TEXT
+  );
+
+  CREATE TABLE reasoner_runs (
+    id TEXT PRIMARY KEY,
+    mission_id TEXT NOT NULL REFERENCES missions(id),
+    digest_hash TEXT NOT NULL UNIQUE,
+    route TEXT NOT NULL,
+    state TEXT NOT NULL,
+    started_at TEXT NOT NULL,
+    ended_at TEXT,
+    input_tokens INTEGER NOT NULL DEFAULT 0,
+    output_tokens INTEGER NOT NULL DEFAULT 0,
+    usd REAL NOT NULL DEFAULT 0,
+    error TEXT
+  );
+  CREATE INDEX reasoner_runs_by_start ON reasoner_runs(started_at);
+
+  CREATE TABLE proposals (
+    id TEXT PRIMARY KEY,
+    run_id TEXT NOT NULL REFERENCES reasoner_runs(id),
+    mission_id TEXT NOT NULL REFERENCES missions(id),
+    summary TEXT NOT NULL,
+    rationale TEXT NOT NULL,
+    patch TEXT NOT NULL,
+    state TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    decided_at TEXT,
+    decided_by TEXT,
+    policy_version TEXT
+  );
+  CREATE INDEX proposals_by_state ON proposals(state);
   `
 ]

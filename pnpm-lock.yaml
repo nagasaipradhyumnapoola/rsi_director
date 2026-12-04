@@ -235,6 +235,9 @@ importers:
       '@director/providers':
         specifier: workspace:*
         version: link:../../packages/providers
+      '@director/rsi':
+        specifier: workspace:*
+        version: link:../../packages/rsi
       '@director/verify':
         specifier: workspace:*
         version: link:../../packages/verify
@@ -274,6 +277,21 @@ importers:
       '@director/proc':
         specifier: workspace:*
         version: link:../proc
+
+  packages/rsi:
+    dependencies:
+      '@director/core':
+        specifier: workspace:*
+        version: link:../core
+      '@director/memory':
+        specifier: workspace:*
+        version: link:../memory
+      '@director/proc':
+        specifier: workspace:*
+        version: link:../proc
+      '@director/verify':
+        specifier: workspace:*
+        version: link:../verify
 
   packages/verify:
     dependencies:

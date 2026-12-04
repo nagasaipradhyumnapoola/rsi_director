@@ -11,6 +11,8 @@ export type CommandIo = {
   keys?: NodeJS.ReadStream
   /** Asks for the desktop's terminal approval code without echoing it. */
   readCode: () => Promise<string>
+  /** Asks for another secret, such as an API key, without echoing it. */
+  readSecret: (prompt: string) => Promise<string>
 }
 
 export type Command = (

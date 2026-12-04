@@ -56,14 +56,25 @@ export function relevance(entry: MemoryEntry, task: PackTask, taskWords: Set<str
 const line = (entry: MemoryEntry) => `- [${entry.kind}] ${entry.text.replace(/\s+/g, ' ')}`
 
 /**
- * The memory a task starts with: pinned entries first, then the most relevant active ones, until
- * the pack is full. Only active entries, which a person wrote or accepted, are ever used.
+ * The memory a task starts with: the policy's notes, then pinned entries, then the most relevant
+ * active ones, until the pack is full. Only active entries, which a person wrote or accepted, are
+ * ever used, and notes come only from a policy version a person promoted or chose to try.
  */
 export function buildPack(
   entries: readonly MemoryEntry[],
   task: PackTask,
-  maxChars = PACK_CHARS
+  maxChars = PACK_CHARS,
+  notes: readonly string[] = []
 ): ContextPack | null {
+  const noteLines: string[] = []
+  let used = 0
+  for (const note of notes) {
+    const text = `- [policy] ${note.replace(/\s+/g, ' ')}`
+    if (used + text.length + 1 <= maxChars) {
+      noteLines.push(text)
+      used += text.length + 1
+    }
+  }
   const live = entries.filter((entry) => entry.state === 'active')
   const taskWords = words(`${task.title} ${task.spec} ${task.writeScope.join(' ')}`)
   const ranked = live
@@ -73,7 +84,6 @@ export function buildPack(
     .toSorted((a, b) => b.score - a.score || b.entry.createdAt.localeCompare(a.entry.createdAt))
     .map((item) => item.entry)
   const chosen: MemoryEntry[] = []
-  let used = 0
   for (const entry of [...live.filter((item) => item.pinned), ...ranked]) {
     const size = line(entry).length + 1
     if (used + size > maxChars) {
@@ -82,10 +92,10 @@ export function buildPack(
     chosen.push(entry)
     used += size
   }
-  if (chosen.length === 0) {
+  if (chosen.length === 0 && noteLines.length === 0) {
     return null
   }
-  const text = chosen.map(line).join('\n')
+  const text = [...noteLines, ...chosen.map(line)].join('\n')
   const id = `pack_${createHash('sha256').update(text).digest('hex').slice(0, 16)}`
   return { id, text, entryIds: chosen.map((entry) => entry.id) }
 }

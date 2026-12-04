@@ -243,3 +243,10 @@ button:disabled {
 #error {
   margin: 8px 16px;
 }
+
+.field {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}

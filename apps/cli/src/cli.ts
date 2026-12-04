@@ -14,6 +14,7 @@ import {
 } from './commands/control.js'
 import { evaluator, exportEvidence, verify } from './commands/evidence.js'
 import { doctor, formatDoctor, machineDeps, type DoctorDeps } from './commands/doctor.js'
+import { policy, proposals, reasoner } from './commands/improvement.js'
 import { memory } from './commands/memory.js'
 import { list, project, start, status } from './commands/missions.js'
 import { attach, follow } from './commands/watch.js'
@@ -31,6 +32,8 @@ export type Io = {
   keys?: NodeJS.ReadStream
   /** Asks for the terminal approval code; defaults to a hidden prompt on stdin. */
   readCode?: () => Promise<string>
+  /** Asks for an API key; defaults to a hidden prompt on stdin. */
+  readSecret?: (prompt: string) => Promise<string>
   /** Stands in for the machine in tests. */
   doctorDeps?: DoctorDeps
   /** Starts the service when none answers; tests start one in this process instead. */
@@ -47,7 +50,8 @@ Projects and missions:
   start <project> "<goal>"               Start a mission (--plan <file>, --provider scripted,
                                          claude-code, codex or opencode,
                                          --max-usd, --max-turns, --max-minutes, --workers,
-                                         --retries, --follow)
+                                         --retries, --follow, --policy <version> to try
+                                         a candidate, which needs a person)
   list [--limit <n>]                     List missions, newest first
   status <mission>                       Show a mission's tasks, budget and approvals
   follow <mission>                       Print a mission's events until it settles
@@ -75,6 +79,20 @@ Project memory:
   memory accept <entry>                  Accept an entry a mission proposed
   memory pin|unpin|forget <entry>        Changing memory needs a person (--code)
   memory compact "<text>" <entry>...     Fold several entries into one
+
+Self-improvement (changes need a person, --code from the terminal):
+  reasoner                               Show the reasoner, its limits and which keys are stored
+  reasoner set <file>                    Replace its settings from a JSON file
+  reasoner key <route>                   Store an API key, typed at a hidden prompt, in the
+                                         operating system's credential store
+  reasoner forget-key <route>            Remove a stored key
+  reasoner review <mission> / runs       Ask about a settled mission now / list past runs
+  proposals [--all]                      List what the reasoner proposed
+  proposals accept|dismiss <proposal>    Accepting makes a candidate policy; nothing runs it yet
+  policy [show <id> | stats]             Policy versions and how missions went under each
+  policy replay <mission> <id>           Dry run: what a past mission's tasks would start with
+  policy candidate <file> "<note>"       Make a candidate from a JSON patch
+  policy promote <id> / rollback [<id>]  Make a version active; rollback goes to the parent
 
 Service and machine:
   service status | stop                  The background service for this profile
@@ -105,7 +123,10 @@ const COMMANDS: Record<string, Command> = {
   evaluator,
   verify,
   export: exportEvidence,
-  memory
+  memory,
+  reasoner,
+  proposals,
+  policy
 }
 
 const OPTIONS = {
@@ -117,6 +138,7 @@ const OPTIONS = {
   name: { type: 'string' },
   plan: { type: 'string' },
   out: { type: 'string' },
+  policy: { type: 'string' },
   provider: { type: 'string' },
   reason: { type: 'string' },
   code: { type: 'boolean' },
@@ -173,6 +195,7 @@ export async function runCli(argv: readonly string[], io: Io): Promise<number> {
     cwd: io.cwd ?? process.cwd(),
     json: values.json,
     readCode: io.readCode ?? (() => readSecretLine('Code shown in the desktop: ')),
+    readSecret: io.readSecret ?? ((prompt) => readSecretLine(prompt)),
     ...(io.keys ? { keys: io.keys } : {})
   }
   // Stopping or asking after the service should not start one.

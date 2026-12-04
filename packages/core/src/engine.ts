@@ -51,6 +51,7 @@ import {
   type Evaluator
 } from './evaluators.js'
 import { countEvents, listEvents } from './events.js'
+import { ImprovementLedger } from './improvement.js'
 import {
   acceptMemory,
   addMemory,
@@ -80,7 +81,12 @@ import type { Attempt } from './contract.js'
  * nothing here waits on a network or a process: the service drives providers around it.
  */
 export class DirectorEngine {
-  constructor(readonly db: DirectorDb) {}
+  /** Policy versions, the reasoner and its proposals. */
+  readonly improvement: ImprovementLedger
+
+  constructor(readonly db: DirectorDb) {
+    this.improvement = new ImprovementLedger(db)
+  }
 
   registerProject(repoRoot: string, name?: string): Project {
     return this.db.tx(() => registerProject(this.db, repoRoot, name))

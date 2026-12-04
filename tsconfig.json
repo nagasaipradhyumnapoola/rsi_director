@@ -9,6 +9,7 @@
     { "path": "packages/providers" },
     { "path": "packages/verify" },
     { "path": "packages/memory" },
+    { "path": "packages/rsi" },
     { "path": "apps/directord" },
     { "path": "apps/cli" },
     { "path": "apps/desktop" },

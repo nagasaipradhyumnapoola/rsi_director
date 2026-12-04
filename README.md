@@ -143,6 +143,50 @@ open, or why the mission failed, with secrets redacted. Proposals come from agen
 they reach no prompt until a person accepts them (`memory accept <entry>`). Adding, accepting,
 pinning, forgetting and compacting entries all need a person.
 
+### Self-improvement
+
+A separate reasoner model reviews settled missions and proposes small changes to the policy
+Director runs them under: notes added to every task, lower budget limits, or a different memory
+pack size. It is off until a person turns it on, and it has its own route, key and limits.
+
+```
+pnpm director reasoner key anthropic --code          # typed at a hidden prompt
+pnpm director reasoner set reasoner.json --code      # route, model and limits
+pnpm director proposals
+pnpm director proposals accept <proposal> --code     # becomes candidate v1; nothing runs it yet
+pnpm director policy replay <mission> v1             # dry run: what tasks would start with
+pnpm director start demo "Try it" --policy v1 --code # an experiment under the candidate
+pnpm director policy stats
+pnpm director policy promote v1 --code               # or: policy rollback --code
+```
+
+`reasoner.json` looks like:
+
+```json
+{
+  "enabled": true,
+  "route": { "kind": "anthropic", "model": "claude-haiku-5-5" },
+  "dailyUsd": 0.5,
+  "perRunUsd": 0.05,
+  "perRunOutputTokens": 1500,
+  "digestChars": 6000
+}
+```
+
+Routes are `anthropic`, `openai`, `openai-compatible` (any endpoint with a chat completions API,
+over https or plain http to this machine), and the `claude-code`, `codex` and `opencode` CLIs,
+which use their own sign-in and run with no write tools in an empty folder. Check that your plan
+allows that use before pointing a subscription CLI at it. API keys go to the operating system's
+credential store (Windows Credential Manager, the macOS keychain, or the Secret Service on Linux)
+and no request returns them. Add `usdPerMillionInput` and `usdPerMillionOutput` to the route to
+price tokens; without prices a run counts its whole reserve.
+
+The reasoner sees a digest of the mission, with secrets redacted: its goal, outcome, tasks, their
+summaries, costs and the kinds of event that happened, never file contents. Each run reserves
+`perRunUsd` before it calls and stops at `dailyUsd`; the same digest under the same policy is never
+sent twice. A proposal that would raise a budget is refused. Accepting one makes a candidate
+version; only a person promotes it, starts a mission under it, or rolls back.
+
 The profile lives in the platform's usual place for per-user app state (`%LOCALAPPDATA%\Director`
 on Windows, `~/Library/Application Support/Director` on macOS, `~/.local/state/director` on
 Linux). Set `DIRECTOR_HOME` to an absolute path to use another folder.

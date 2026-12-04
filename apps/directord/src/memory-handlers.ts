@@ -1,7 +1,9 @@
 import {
   DirectorError,
   personRequired,
+  STARTING_POLICY,
   type DirectorEngine,
+  type Policy,
   type MemoryEntry,
   type MemoryState
 } from '@director/core'
@@ -11,16 +13,32 @@ import type { Session } from './handlers.js'
 
 const STATES: readonly MemoryState[] = ['proposed', 'active', 'forgotten']
 
-/** The memory each task of a mission starts with. Only active entries are ever used. */
+/** The policy a mission runs under; one started before policies existed gets the starting one. */
+function policyOf(engine: DirectorEngine, version: string): Policy {
+  try {
+    return engine.improvement.getPolicy(version).policy
+  } catch (error) {
+    if (error instanceof DirectorError && error.code === 'not_found') {
+      return STARTING_POLICY
+    }
+    throw error
+  }
+}
+
+/**
+ * What each task of a mission starts with: its policy's notes and project memory, within the
+ * policy's size. Only active entries are ever used.
+ */
 export function packsFor(engine: DirectorEngine, missionId: string) {
   const mission = engine.getMission(missionId)
+  const policy = policyOf(engine, mission.policyVersion)
   const entries = engine.listMemory(mission.projectId, ['active'])
   const packs: Record<string, { id: string; text: string }> = {}
-  if (entries.length === 0) {
+  if ((entries.length === 0 && policy.notes.length === 0) || policy.packChars === 0) {
     return packs
   }
   for (const task of engine.listTasks(missionId)) {
-    const pack = buildPack(entries, task)
+    const pack = buildPack(entries, task, policy.packChars, policy.notes)
     if (pack) {
       packs[task.key] = { id: pack.id, text: pack.text }
     }

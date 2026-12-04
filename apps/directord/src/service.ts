@@ -12,6 +12,7 @@ import {
   writeServiceFile
 } from '@director/protocol'
 import { Git } from '@director/git'
+import type { CredentialStore, RouteDeps } from '@director/rsi'
 import {
   ClaudeCodeProvider,
   CodexProvider,
@@ -23,6 +24,7 @@ import {
 import { Followers } from './followers.js'
 import { createHandlers } from './handlers.js'
 import { packsFor, proposeFromMission } from './memory-handlers.js'
+import { Reasoner } from './reasoner.js'
 import { MissionRunner } from './runner.js'
 import { serveConnection } from './server.js'
 import { terminalApprovalsOff } from './terminal-approvals.js'
@@ -36,6 +38,10 @@ export type ServiceOptions = {
   personSecret?: string | null
   providers?: Provider[]
   sweepMs?: number
+  /** Where the reasoner's keys live. Default: the operating system's credential store. */
+  credentials?: CredentialStore
+  /** Tests replace how the reasoner reaches its route. */
+  reasonerDeps?: Partial<RouteDeps>
   clock?: Clock
   log?: (line: string) => void
 }
@@ -138,6 +144,12 @@ export async function startService(options: ServiceOptions): Promise<RunningServ
     )
   )
   const followers = new Followers(engine)
+  const reasoner = new Reasoner({
+    engine,
+    credentials: options.credentials,
+    routeDeps: options.reasonerDeps,
+    log
+  })
   const runner = new MissionRunner({
     engine,
     providers,
@@ -147,6 +159,7 @@ export async function startService(options: ServiceOptions): Promise<RunningServ
       if (proposeFromMission(engine, missionId).length > 0) {
         log(`mission ${missionId} suggested project memory for a person to review`)
       }
+      reasoner.settled(missionId)
     },
     changed: (missionId) => followers.changed(missionId),
     log,
@@ -165,6 +178,7 @@ export async function startService(options: ServiceOptions): Promise<RunningServ
     stopping ??= (async () => {
       log('stopping')
       await runner.close()
+      await reasoner.close()
       followers.endAll('the service stopped')
       const closed = new Promise<void>((resolve) => server.close(() => resolve()))
       for (const socket of sockets) {
@@ -190,6 +204,7 @@ export async function startService(options: ServiceOptions): Promise<RunningServ
     providers,
     git,
     state,
+    reasoner,
     info: { version: VERSION, pid: process.pid, profile: options.profileDir, startedAt },
     stop: () => void stop()
   })

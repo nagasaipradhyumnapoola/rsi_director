@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { MissionEvent } from '@director/core'
 import { DirectorClient, PROTOCOL_VERSION } from '@director/protocol'
+import { MemoryCredentialStore } from '@director/rsi'
 import { startService, type RunningService, type ServiceOptions } from './service.js'
 
 export const PERSON_SECRET = 'p'.repeat(48)
@@ -19,7 +20,14 @@ export function scratch() {
 }
 
 export function start(profileDir: string, options: Partial<ServiceOptions> = {}) {
-  return startService({ profileDir, personSecret: PERSON_SECRET, sweepMs: 50, ...options })
+  // Tests never touch the machine's credential store.
+  return startService({
+    profileDir,
+    personSecret: PERSON_SECRET,
+    sweepMs: 50,
+    credentials: new MemoryCredentialStore(),
+    ...options
+  })
 }
 
 export function client(service: RunningService, person = false): Promise<DirectorClient> {
