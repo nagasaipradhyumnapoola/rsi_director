@@ -1,4 +1,4 @@
-import { rm } from 'node:fs/promises'
+import { lstat, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { CheckResult, EvaluatorConfig, Verdict } from '@director/core'
 import { addWorktree, removeWorktree, type Git, type Worktree } from '@director/git'
@@ -12,6 +12,34 @@ export type EvaluationTarget = {
   workdir: string
   config: EvaluatorConfig
   env?: NodeJS.ProcessEnv
+}
+
+/** A candidate that routes a protected path through a link, which restoring it would follow. */
+export class LinkedPathError extends Error {
+  constructor(readonly path: string) {
+    super(`protected path ${path} lies under a symbolic link or junction in the candidate`)
+    this.name = 'LinkedPathError'
+  }
+}
+
+/**
+ * Refuses a protected path whose parent folders include a link. The candidate's tree is the
+ * worker's, so a link there could point anywhere; removing or restoring through it would change
+ * files outside the copy.
+ */
+export async function assertNoLinkedParent(root: string, path: string): Promise<void> {
+  let at = root
+  for (const part of path.split('/').filter(Boolean).slice(0, -1)) {
+    at = join(at, part)
+    // oxlint-disable-next-line no-await-in-loop -- each folder is checked before the next
+    const stat = await lstat(at).catch(() => null)
+    if (!stat) {
+      return
+    }
+    if (stat.isSymbolicLink() || !stat.isDirectory()) {
+      throw new LinkedPathError(path)
+    }
+  }
 }
 
 /** Literal pathspecs, so a protected path is never read as a glob or magic. */
@@ -43,6 +71,8 @@ async function restoreProtected(
     ...paths.map(literal)
   ])
   for (const path of paths) {
+    // oxlint-disable-next-line no-await-in-loop -- checked before anything under it is touched
+    await assertNoLinkedParent(tree.path, path)
     // oxlint-disable-next-line no-await-in-loop -- each path is removed before it is restored
     await rm(join(tree.path, path), { recursive: true, force: true })
     // oxlint-disable-next-line no-await-in-loop -- one git call at a time in the same worktree
@@ -115,15 +145,31 @@ export async function evaluateCommit(
   baseline: Readonly<Record<string, boolean>>,
   evaluator: string
 ): Promise<Verdict> {
-  const { ignoredEdits, runs } = await onCopy(target, commit, async (tree) => {
-    const edits = startCommit
-      ? await restoreProtected(target.git, tree, startCommit, target.config.protectedPaths)
-      : []
-    return {
-      ignoredEdits: edits,
-      runs: await runChecks(target.config.checks, tree.path, target.env)
+  let outcome
+  try {
+    outcome = await onCopy(target, commit, async (tree) => {
+      const edits = startCommit
+        ? await restoreProtected(target.git, tree, startCommit, target.config.protectedPaths)
+        : []
+      return {
+        ignoredEdits: edits,
+        runs: await runChecks(target.config.checks, tree.path, target.env)
+      }
+    })
+  } catch (error) {
+    if (!(error instanceof LinkedPathError)) {
+      throw error
     }
-  })
+    return {
+      passed: false,
+      newFailures: [error.message],
+      baselineFailures: [],
+      checksRun: [],
+      evaluator,
+      candidateVersion: commit
+    }
+  }
+  const { ignoredEdits, runs } = outcome
   const required = new Set(target.config.checks.filter((c) => c.required).map((c) => c.name))
   const results = decide(runs, baseline, required)
   return {

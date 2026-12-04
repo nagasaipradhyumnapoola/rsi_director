@@ -1,11 +1,25 @@
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { EvaluatorConfig } from '@director/core'
 import { Git, headCommit } from '@director/git'
 import { afterEach, describe, expect, it } from 'vitest'
-import { evaluateCommit, measureBaseline, type EvaluationTarget } from './evaluate.js'
+import {
+  assertNoLinkedParent,
+  evaluateCommit,
+  LinkedPathError,
+  measureBaseline,
+  type EvaluationTarget
+} from './evaluate.js'
 import { writeEvidence } from './evidence.js'
 import { REDACTED, redactText, redactValue } from './redact.js'
 
@@ -100,6 +114,27 @@ describe('protected evaluator', () => {
       baselineFailures: ['tests']
     })
     expect(verdict.results?.find((r) => r.name === 'tests')).toMatchObject({ counted: false })
+  })
+})
+
+describe('protected paths under links', () => {
+  it('refuses a parent folder that is a link, so restoring never reaches outside the copy', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'director-link-'))
+    dirs.push(dir)
+    const outside = join(dir, 'outside')
+    const copy = join(dir, 'copy')
+    mkdirSync(outside)
+    mkdirSync(copy)
+    writeFileSync(join(outside, 'keep.txt'), 'mine')
+    // A junction needs no extra rights on Windows; elsewhere the type is ignored.
+    symlinkSync(outside, join(copy, 'tests'), 'junction')
+    await expect(assertNoLinkedParent(copy, 'tests/keep.txt')).rejects.toBeInstanceOf(
+      LinkedPathError
+    )
+    mkdirSync(join(copy, 'real'))
+    await expect(assertNoLinkedParent(copy, 'real/a/b.txt')).resolves.toBeUndefined()
+    await expect(assertNoLinkedParent(copy, 'tests')).resolves.toBeUndefined()
+    expect(readFileSync(join(outside, 'keep.txt'), 'utf8')).toBe('mine')
   })
 })
 
