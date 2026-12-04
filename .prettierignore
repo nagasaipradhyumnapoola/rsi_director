@@ -6,3 +6,5 @@ target
 apps/desktop/src-tauri/gen
 apps/desktop/src-tauri/Cargo.lock
 docs/studies
+release
+apps/desktop/src-tauri/resources

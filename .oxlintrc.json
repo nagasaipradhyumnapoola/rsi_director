@@ -4,5 +4,5 @@
     "suspicious": "error",
     "perf": "warn"
   },
-  "ignorePatterns": ["dist", "node_modules", "coverage", "target"]
+  "ignorePatterns": ["dist", "node_modules", "coverage", "target", "release", "resources"]
 }

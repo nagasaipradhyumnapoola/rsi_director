@@ -23,23 +23,60 @@ struct Bridge {
     child: Mutex<Child>,
 }
 
-/// The built bridge: named by DIRECTOR_BRIDGE, or, in development, the one beside this crate.
-fn bridge_script() -> PathBuf {
-    std::env::var_os("DIRECTOR_BRIDGE")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| {
-            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("..")
-                .join("dist")
-                .join("main.js")
-        })
+/// The built bridge: named by DIRECTOR_BRIDGE, else the copy installed with the app, else, in
+/// development, the one beside this crate.
+fn bridge_script(app: &tauri::AppHandle) -> PathBuf {
+    if let Some(path) = std::env::var_os("DIRECTOR_BRIDGE") {
+        return PathBuf::from(path);
+    }
+    let installed = app.path().resource_dir().ok().map(|dir| {
+        dir.join("app")
+            .join("node_modules")
+            .join("@director")
+            .join("desktop")
+            .join("dist")
+            .join("main.js")
+    });
+    match installed {
+        Some(path) if path.is_file() => plain_path(path),
+        _ => PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("dist")
+            .join("main.js"),
+    }
+}
+
+/// Node cannot load a script named by a Windows verbatim path (`\\?\D:\...`), which is how the
+/// resource folder comes back, so the prefix is dropped when what follows is a drive path.
+fn plain_path(path: PathBuf) -> PathBuf {
+    let text = path.to_string_lossy();
+    match text.strip_prefix(r"\\?\") {
+        Some(rest) if rest.as_bytes().get(1) == Some(&b':') => PathBuf::from(rest),
+        _ => path,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::plain_path;
+    use std::path::PathBuf;
+
+    #[test]
+    fn drops_the_verbatim_prefix_from_drive_paths_only() {
+        let drive = plain_path(PathBuf::from(r"\\?\D:\Apps\Director\app\main.js"));
+        assert_eq!(drive, PathBuf::from(r"D:\Apps\Director\app\main.js"));
+        let unc = PathBuf::from(r"\\?\UNC\server\share\main.js");
+        assert_eq!(plain_path(unc.clone()), unc);
+        let ordinary = PathBuf::from(r"C:\Director\main.js");
+        assert_eq!(plain_path(ordinary.clone()), ordinary);
+    }
 }
 
 fn start_bridge(app: &tauri::AppHandle) -> Result<Bridge, String> {
     let node = std::env::var_os("DIRECTOR_NODE").unwrap_or_else(|| "node".into());
     let mut command = Command::new(node);
     command
-        .arg(bridge_script())
+        .arg(bridge_script(app))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit());

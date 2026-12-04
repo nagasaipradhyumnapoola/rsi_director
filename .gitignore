@@ -5,3 +5,5 @@ coverage/
 .DS_Store
 target/
 apps/desktop/src-tauri/gen/
+release/
+apps/desktop/src-tauri/resources/
