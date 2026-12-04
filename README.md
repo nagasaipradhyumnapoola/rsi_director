@@ -175,8 +175,10 @@ pnpm director policy promote v1 --code               # or: policy rollback --cod
 
 Routes are `anthropic`, `openai`, `openai-compatible` (any endpoint with a chat completions API,
 over https or plain http to this machine), and the `claude-code`, `codex` and `opencode` CLIs,
-which use their own sign-in and run with no write tools in an empty folder. Check that your plan
-allows that use before pointing a subscription CLI at it. API keys go to the operating system's
+which use their own sign-in and run in an empty folder: Claude Code and OpenCode with every tool
+turned off, Codex in its read-only sandbox, which can still read files on this machine. Prefer an
+API route when the digest may hold anything an agent wrote. Check that your plan allows that use
+before pointing a subscription CLI at it. API keys go to the operating system's
 credential store (Windows Credential Manager, the macOS keychain, or the Secret Service on Linux)
 and no request returns them. Add `usdPerMillionInput` and `usdPerMillionOutput` to the route to
 price tokens; without prices a run counts its whole reserve.

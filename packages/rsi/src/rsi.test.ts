@@ -110,6 +110,15 @@ describe('routes', () => {
     expect(cliSpec({ kind: 'claude-code', model: 'sonnet' }, call).args).toEqual(
       expect.arrayContaining(['--tools', '', '--max-turns', '1'])
     )
+    const opencode = cliSpec({ kind: 'opencode', model: 'anthropic/claude-haiku-5-5' }, call)
+    expect(opencode.args.at(-2)).toBe('--')
+    const config = JSON.parse(opencode.env?.OPENCODE_CONFIG_CONTENT ?? '{}') as {
+      permission: Record<string, string>
+      tools: Record<string, boolean>
+    }
+    expect(Object.values(config.permission).every((value) => value === 'deny')).toBe(true)
+    expect(Object.values(config.tools).every((value) => value === false)).toBe(true)
+    expect(config.tools).toMatchObject({ bash: false, edit: false, write: false })
     expect(cliSpec({ kind: 'codex', model: 'gpt-5' }, call).args).toEqual(
       expect.arrayContaining(['--sandbox', 'read-only'])
     )

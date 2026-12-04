@@ -116,11 +116,30 @@ async function openai(route: ReasonerRoute, call: ReasonerCall, deps: RouteDeps)
   }
 }
 
+/** OpenCode settings that deny every tool, so the reasoner can only answer. */
+export const OPENCODE_NO_TOOLS = {
+  permission: { edit: 'deny', bash: 'deny', webfetch: 'deny', external_directory: 'deny' },
+  tools: {
+    bash: false,
+    edit: false,
+    write: false,
+    patch: false,
+    read: false,
+    grep: false,
+    glob: false,
+    list: false,
+    webfetch: false,
+    todowrite: false,
+    todoread: false,
+    task: false
+  }
+}
+
 /** The argv for a CLI route. Each runs without tools that write, in an empty folder. */
 export function cliSpec(
   route: ReasonerRoute,
   call: ReasonerCall
-): { program: string; args: string[]; input?: string } {
+): { program: string; args: string[]; input?: string; env?: Record<string, string> } {
   const prompt = `${call.system}\n\n${call.prompt}`
   if (route.kind === 'claude-code') {
     return {
@@ -149,7 +168,13 @@ export function cliSpec(
   if (prompt.length > 24_000) {
     throw new Error('The opencode route takes the request as an argument; lower digestChars.')
   }
-  return { program: 'opencode', args: ['run', '-m', route.model, prompt] }
+  // OpenCode has no flag that turns tools off, so its configuration denies every one. `--` keeps
+  // the request from being read as an option.
+  return {
+    program: 'opencode',
+    args: ['run', '-m', route.model, '--', prompt],
+    env: { OPENCODE_CONFIG_CONTENT: JSON.stringify(OPENCODE_NO_TOOLS) }
+  }
 }
 
 async function cli(
@@ -162,6 +187,7 @@ async function cli(
   try {
     const result = await deps.run({
       ...spec,
+      env: { ...process.env, ...spec.env },
       cwd,
       timeoutMs: TIMEOUT_MS,
       maxOutputBytes: 512 * 1024,
