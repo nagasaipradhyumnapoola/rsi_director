@@ -160,7 +160,7 @@ export function proposeMemory(
   db.run(
     `DELETE FROM memory_entries WHERE project_id = ? AND state = 'proposed' AND id NOT IN (
        SELECT id FROM memory_entries WHERE project_id = ? AND state = 'proposed'
-       ORDER BY created_at DESC, id DESC LIMIT ?)`,
+       ORDER BY created_at DESC, rowid DESC LIMIT ?)`,
     projectId,
     projectId,
     MAX_PROPOSED

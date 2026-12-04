@@ -206,7 +206,7 @@ export function getReasonerRun(db: DirectorDb, id: string): ReasonerRun {
 
 export function listReasonerRuns(db: DirectorDb, limit = 50): ReasonerRun[] {
   return db
-    .all('SELECT * FROM reasoner_runs ORDER BY started_at DESC, id LIMIT ?', limit)
+    .all('SELECT * FROM reasoner_runs ORDER BY started_at DESC, rowid DESC LIMIT ?', limit)
     .map(runFrom)
 }
 

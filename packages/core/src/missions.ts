@@ -158,7 +158,7 @@ export function createMission(db: DirectorDb, input: NewMission): Mission {
 
 export function listMissions(db: DirectorDb, limit = 200): Mission[] {
   return db
-    .all('SELECT * FROM missions ORDER BY created_at DESC, id LIMIT ?', limit)
+    .all('SELECT * FROM missions ORDER BY created_at DESC, rowid DESC LIMIT ?', limit)
     .map(missionFrom)
 }
 

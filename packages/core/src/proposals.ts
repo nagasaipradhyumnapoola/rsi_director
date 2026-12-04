@@ -101,8 +101,8 @@ export function getProposal(db: DirectorDb, id: string): Proposal {
 
 export function listProposals(db: DirectorDb, state?: ProposalState): Proposal[] {
   const rows = state
-    ? db.all('SELECT * FROM proposals WHERE state = ? ORDER BY created_at DESC, id', state)
-    : db.all('SELECT * FROM proposals ORDER BY created_at DESC, id LIMIT 200')
+    ? db.all('SELECT * FROM proposals WHERE state = ? ORDER BY created_at DESC, rowid DESC', state)
+    : db.all('SELECT * FROM proposals ORDER BY created_at DESC, rowid DESC LIMIT 200')
   return rows.map(proposalFrom)
 }
 
