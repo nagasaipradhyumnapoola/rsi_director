@@ -74,16 +74,29 @@ export class Bridge {
 
   private async answer(message: Inbound): Promise<unknown> {
     if ('follow' in message) {
+      // Events that were already waiting arrive before `follow` returns, and the window learns
+      // the subscription from the reply, so pushes are held until just after the reply is sent.
+      let sub: number | null = null
+      const held: Array<(sub: number) => void> = []
+      const push = (deliver: (sub: number) => void) =>
+        sub === null ? held.push(deliver) : deliver(sub)
       const following = await this.client.follow(
         String(message.follow),
         Number(message.after ?? 0),
-        (event) => this.send({ push: 'event', sub: following.sub, event }),
-        (reason) => {
-          this.follows.delete(following.sub)
-          this.send({ push: 'ended', sub: following.sub, reason })
-        }
+        (event) => push((id) => this.send({ push: 'event', sub: id, event })),
+        (reason) =>
+          push((id) => {
+            this.follows.delete(id)
+            this.send({ push: 'ended', sub: id, reason })
+          })
       )
       this.follows.set(following.sub, following)
+      setImmediate(() => {
+        sub = following.sub
+        for (const deliver of held.splice(0)) {
+          deliver(following.sub)
+        }
+      })
       return { sub: following.sub, missionId: following.missionId }
     }
     if ('unfollow' in message) {
