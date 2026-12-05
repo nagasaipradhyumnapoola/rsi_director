@@ -1,6 +1,6 @@
 {
   "name": "@director/proc",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Runs programs for Director: no shell, bounded output, timeouts that end the whole process tree.",

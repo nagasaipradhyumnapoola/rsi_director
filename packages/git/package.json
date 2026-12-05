@@ -1,6 +1,6 @@
 {
   "name": "@director/git",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Git for Director: a hardened runner, per-attempt worktrees and candidate commits.",

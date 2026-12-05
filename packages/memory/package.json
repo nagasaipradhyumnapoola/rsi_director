@@ -1,6 +1,6 @@
 {
   "name": "@director/memory",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Director's project memory: context packs for tasks and what finished missions suggest.",

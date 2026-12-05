@@ -1,6 +1,6 @@
 {
   "name": "@director/verify",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Director's protected evaluator: checks on a copy workers cannot reach, baselines, redacted evidence.",

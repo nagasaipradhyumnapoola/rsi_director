@@ -29,7 +29,9 @@ bridge there and runs it with the `node` on PATH, or the one `DIRECTOR_NODE` nam
 
 ## Publish
 
-Pushing a tag such as `v0.1.0` runs the release workflow on Windows, macOS and Linux, checks each
+Set the same version in every `package.json`, both `version.ts` files, `Cargo.toml` and
+`tauri.conf.json`, then push a tag naming it, such as `v0.1.0`; a tag that does not match stops the
+build. The tag runs the release workflow on Windows, macOS and Linux, checks each
 build with `pnpm check`, combines the checksums, verifies them, and creates a **draft** GitHub
 release. A person reads it and publishes it; nothing is published without that step. A manual run
 of the workflow keeps the artifacts as workflow artifacts only.

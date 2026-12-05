@@ -1,6 +1,6 @@
 {
   "name": "@director/directord",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "The Director service: one per profile, owns the database and drives missions.",

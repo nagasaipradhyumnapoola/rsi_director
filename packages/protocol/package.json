@@ -1,6 +1,6 @@
 {
   "name": "@director/protocol",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Requests, responses and events shared by directord, the director CLI and the desktop app.",

@@ -1,6 +1,6 @@
 {
   "name": "@director/rsi",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Director's self-improvement loop: a separate reasoner, its routes and key, and policy replay.",
